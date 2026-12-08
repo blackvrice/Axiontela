@@ -1,6 +1,6 @@
 # Sandbox → Axiontela migration
 
-상태: Sandbox 통합 브랜치 `feature/axiontela-integration` (로컬 worktree `../Sandbox-axiontela`, 커밋 0ae1cf9, **아직 push 하지 않음**) 에서 단계 5 를 시작했다.
+상태: Sandbox 통합 브랜치 `feature/axiontela-integration` (로컬 worktree `../Sandbox-axiontela`, 커밋 0ae1cf9 · e1ab520, **아직 push 하지 않음**) 에서 foundation 전달을 끝내고 검증했다.
 Sandbox 저장소는 이 작업에서 읽기만 했다. 통합은 Sandbox 의 별도 브랜치 (`feature/axiontela-integration`) 에서 한다 — master 에 직접 넣지 않는다.
 
 ## 1. 이름 대응표
@@ -48,13 +48,13 @@ axiontela_dependency(
 
 | # | 단계 | 상태 |
 |---|---|---|
-| 1 | Sandbox 기능 · 테스트 기준선 확보 (Sandbox `ctest` 전체 + 골든 WorldHash 기록) | 🟡 master 를 Windows MSVC Debug 로 빌드했으나 테스트 도중 D: 디스크가 가득 차 (전체 빌드 약 9 GB) 결과가 무효 — 공간 확보 뒤 다시 |
+| 1 | Sandbox 기능 · 테스트 기준선 확보 (Sandbox `ctest` 전체 + 골든 WorldHash 기록) | ✅ `SBX_USE_AXIONTELA=OFF` (= master 코드) Windows MSVC Debug: CTest 139/140 — `project_doctor` 는 이 PC 의 패키지 캐시 리디렉션 문제 (환경) |
 | 2 | 범용 기능을 Axiontela 로 추출 | ✅ Foundation 범용 부분 + CounterRng + ByteStream + Process |
 | 3 | Axiontela 독립 단위 테스트 | ✅ Sandbox 의 해당 테스트를 이전 + 신규 (Windows MSVC 통과) |
-| 4 | 기존 Sandbox 와 동작 비교 | 🟡 동결 단언 (FNV · SplitMix · LEB128) 으로 비트 동일 확인. Sandbox 안에서의 교차 실행은 ⬜ |
-| 5 | Sandbox 참조 코드 변경 | 🟡 foundation 범용 헤더 17 개를 `SBX_USE_AXIONTELA` (기본 OFF) 로 전달 — 원래 구현은 `#else` 에 그대로. ON 에서 SandboxFoundation · Core · Network 빌드 확인. 전략: Sandbox `foundation/*` 헤더를 **전달 헤더** 로 바꿔 (`#include <axiontela/…>` + `namespace sbx { using axiontela::…; }`) 호출부를 한 번에 바꾸지 않는다. 그 뒤 호출부를 점진적으로 옮긴다 |
+| 4 | 기존 Sandbox 와 동작 비교 | ✅ foundation 범위: OFF 와 ON 의 CTest 결과가 테스트별로 같다 (결정론 골든 · 리플레이 포함). CounterRng · ByteStream 은 동결 단언으로만 ⬜ |
+| 5 | Sandbox 참조 코드 변경 | 🟡 foundation 범용 헤더 17 개 전달 완료 (기본 OFF, 원래 구현은 `#else`). CounterRng · ByteStream · Process 는 ⬜. 전략: Sandbox `foundation/*` 헤더를 **전달 헤더** 로 바꿔 (`#include <axiontela/…>` + `namespace sbx { using axiontela::…; }`) 호출부를 한 번에 바꾸지 않는다. 그 뒤 호출부를 점진적으로 옮긴다 |
 | 6 | SDK 바이너리 패키지 연동 (PACKAGE 모드 기본) | ⬜ 첫 GitHub Release 필요 |
-| 7 | Sandbox 전체 테스트 | ⬜ |
+| 7 | Sandbox 전체 테스트 | 🟡 ON 구성 Windows MSVC Debug 139/140 (OFF 와 같음). Release · CI · Linux ⬜ |
 | 8 | 중복 구현 제거 (전달 헤더 · 옛 .cpp 삭제) | ⬜ 7 통과 뒤에만 |
 | 9 | 성능 회귀 검사 (sbx_bench + Axiontela benchmarks) | ⬜ |
 | 10 | 문서 · 의존 구조 갱신 (Sandbox 01-ARCHITECTURE · 17-SOURCE-MAP, check_includes) | ⬜ |
@@ -80,4 +80,5 @@ axiontela_dependency(
 | 빌드에서 뺀 .cpp (ON 일 때만, 파일은 남김) | Error · Assert · Log · Sha256 · SemVer · TextPosition · FileIo · Console · AppPaths · JobSystem |
 | Sandbox 고유 값 유지 | `sbx::kLastErrorCode = RateLimited`, `sbx::io::userConfigDir()` (= `"sandbox"`, `SBX_CONFIG_DIR`), `sbx::ContentId` |
 | 호출부 변경 | `core/simulation/System.hpp` — ON 일 때 JobSystem 전방 선언 대신 include (using 선언은 전방 선언할 수 없다) |
-| 아직 | CounterRng · ByteStream · Process 전달, ON 에서 SandboxTests 전체 · 결정론 리플레이 (골든 WorldHash) 비교, push · PR |
+| 검증 | Windows MSVC Debug (빌드 폴더 E:): OFF · ON 모두 CTest 139/140, 테스트별 결과 동일, `det_*` 골든 · 리플레이 통과, 경고 수 동일 |
+| 아직 | CounterRng · ByteStream · Process 전달, Sandbox CI 의 ON 잡 · Release · sbx_bench 비교, push · PR (사용자 확인 뒤) |

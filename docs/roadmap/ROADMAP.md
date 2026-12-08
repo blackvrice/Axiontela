@@ -66,7 +66,7 @@
 
 ## Phase 5 — Sandbox migration
 
-🟡 단계 5 시작 — 통합 브랜치에서 foundation 전달 헤더 (기본 OFF) · 일부 라이브러리 빌드 확인. 전체 테스트 · 결정론 비교는 디스크 공간 문제로 대기. docs/MIGRATION.md 3 · 5장.
+🟡 foundation 전달 완료 · 검증 (Sandbox 브랜치 `feature/axiontela-integration`, 로컬): OFF · ON CTest 결과 동일 (139/140, 결정론 골든 통과). CounterRng · ByteStream · Process 전달과 push 는 남음. docs/MIGRATION.md 3 · 5장.
 
 ## Phase 6 — Stabilization
 

@@ -103,3 +103,10 @@ ON 에서 SandboxFoundation · SandboxCore · SandboxNetwork 빌드 통과 (전�
 
 **막힌 것**: Sandbox 전체 빌드는 약 9 GB 가 필요한데 D: 가 가득 찼다 (테스트 실행 중 "No space left on device" → 기준선 결과 무효). 내가 만든 빌드 폴더를 지워 공간을 되돌렸다.
 전체 SandboxTests · 결정론 리플레이 비교는 공간을 확보한 뒤 (또는 다른 드라이브에 빌드 폴더를 두고) 다시 한다.
+
+## 2026-12-09 — Phase 5 검증 (Sandbox 전체 테스트, E: 드라이브)
+
+Sandbox 통합 브랜치를 `E:\axiontela-verify\sandbox-{off,on}` 에 Windows MSVC Debug 로 두 번 빌드했다 (D: 공간 부족).
+- OFF (master 와 같은 코드) · ON (Axiontela 링크) 모두 CTest 139/140, 테스트별 결과가 같다. 결정론 골든 · 리플레이 (`det_*`) 통과. 컴파일 경고 수 같음.
+- 공통 실패 `project_doctor`: 이 PC 의 패키지 캐시가 앱 LocalCache 로 리디렉션되어 `sbx install` 의 '..' 경로 검사에 걸린다 — 환경 문제, 변경과 무관.
+- Sandbox 쪽 기록: 그 브랜치의 DEVELOPMENT_LOG (커밋 e1ab520). push 는 하지 않았다.
