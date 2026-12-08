@@ -1,0 +1,30 @@
+#pragma once
+// 생성된 파일 (cmake/Version.hpp.in). 고치지 않는다.
+// Axiontela 버전 · 빌드 식별.
+// 같은 프로세스에 호환되지 않는 Axiontela 두 벌이 섞이는 것을 막는다: MSVC 는 링크 시 detect_mismatch 로 오류를 낸다
+// (0.x 는 MINOR 가 바뀌면 ABI 가 호환되지 않는다). GCC · Clang 의 inline namespace ABI 태그는 [계획] (docs/roadmap).
+
+#define AXIONTELA_VERSION_MAJOR @PROJECT_VERSION_MAJOR@
+#define AXIONTELA_VERSION_MINOR @PROJECT_VERSION_MINOR@
+#define AXIONTELA_VERSION_PATCH @PROJECT_VERSION_PATCH@
+#define AXIONTELA_VERSION_STRING "@PROJECT_VERSION@"
+#define AXIONTELA_GIT_COMMIT "@AXIONTELA_GIT_COMMIT@"
+#define AXIONTELA_ABI_TAG "@PROJECT_VERSION_MAJOR@.@PROJECT_VERSION_MINOR@"
+
+#if defined(_MSC_VER)
+#pragma detect_mismatch("axiontela_abi", AXIONTELA_ABI_TAG)
+#endif
+
+namespace axiontela {
+
+struct SdkVersion {
+    int major;
+    int minor;
+    int patch;
+};
+
+inline constexpr SdkVersion kSdkVersion{AXIONTELA_VERSION_MAJOR, AXIONTELA_VERSION_MINOR, AXIONTELA_VERSION_PATCH};
+inline constexpr const char* kSdkVersionString = AXIONTELA_VERSION_STRING;
+inline constexpr const char* kSdkGitCommit = AXIONTELA_GIT_COMMIT;
+
+} // namespace axiontela

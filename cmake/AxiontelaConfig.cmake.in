@@ -1,0 +1,28 @@
+@PACKAGE_INIT@
+
+# Axiontela 패키지 설정.
+#   find_package(Axiontela 0.1 CONFIG REQUIRED)                      # 모든 모듈
+#   find_package(Axiontela 0.1 CONFIG REQUIRED COMPONENTS Base IO)   # 특정 모듈이 있는지 확인
+#   target_link_libraries(app PRIVATE Axiontela::IO)                 # 의존 모듈은 자동으로 연결된다
+
+include(CMakeFindDependencyMacro)
+find_dependency(Threads)
+
+include("${CMAKE_CURRENT_LIST_DIR}/AxiontelaTargets.cmake")
+
+set(Axiontela_MODULES "@AXIONTELA_INSTALLED_MODULES@")
+set(Axiontela_GIT_COMMIT "@AXIONTELA_GIT_COMMIT@")
+set(Axiontela_MSVC_STATIC_RUNTIME "@AXIONTELA_MSVC_STATIC_RUNTIME@")
+
+foreach(_axiontela_component IN LISTS Axiontela_FIND_COMPONENTS)
+    if(_axiontela_component STREQUAL "Core" OR _axiontela_component IN_LIST Axiontela_MODULES)
+        set(Axiontela_${_axiontela_component}_FOUND TRUE)
+    else()
+        set(Axiontela_${_axiontela_component}_FOUND FALSE)
+        if(Axiontela_FIND_REQUIRED_${_axiontela_component})
+            set(Axiontela_NOT_FOUND_MESSAGE "Axiontela module '${_axiontela_component}' is not in this package (modules: ${Axiontela_MODULES})")
+        endif()
+    endif()
+endforeach()
+
+check_required_components(Axiontela)

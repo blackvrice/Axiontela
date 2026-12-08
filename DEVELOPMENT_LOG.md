@@ -1,0 +1,46 @@
+# Development log
+
+## 2026-12-08 — Phase 0 분석 · Phase 1 Foundation · Phase 4 패키징 기반
+
+**무엇을**
+- Sandbox `master@a7f99b9` 를 `D:\source\Sandbox` 에 clone 해 읽기 전용으로 분석 → docs/analysis/SANDBOX_ANALYSIS.md.
+- Foundation 범용 코드 · CounterRng · ByteWriter/Reader · Process 를 이전 (sed 로 이름 · include 만 바꿨다 — 알고리즘 무변경). Sandbox 의 해당 단위 테스트 13 개 파일도 같이 이전.
+- 신규 API: Result · OS 오류 변환 · Version · PlatformInfo · Utf16 · Stopwatch. `userConfigDir` 일반화.
+- CMake 모듈 시스템 (그래프 단일 진실원, 자동 의존, 모듈별 테스트 실행 파일), install/export, `tools/package.cmake`, `tools/test_consumer.cmake`, `packaging/consumer/AxiontelaDependency.cmake`, CI 워크플로, 문서 일체.
+
+**왜**
+- 요구사항: Sandbox 종속 없는 독립 SDK, 모듈별 사용, 바이너리 패키지, 결정론 유지.
+- ECS · 시뮬 규칙 · 보고서 형식 · 오디오 디코더는 범용이 아니거나 범위 밖이라 남겼다 (분석 문서 2~3장).
+
+**검증 (Windows 11, MSVC 19.44.35228, CMake 3.31.6, Ninja Multi-Config)**
+- `windows-msvc` Debug · Release: 빌드 경고 0 (`/W4 /WX`), ctest 13/13 통과 (모듈 12 + ModuleDependencies).
+- `windows-msvc-asan` Debug: ctest 13/13 통과, 예제 실행 정상.
+- 모듈 부분 빌드: Task 만 켜면 Base · Diagnostics 가 자동으로 켜지고 빌드 · 테스트 통과.
+- 패키지 `Axiontela-0.1.0-windows-x64-msvc` (Debug+Release, 14 libs, manifest, 48 파일 체크섬) + 심볼 아카이브 (PDB 14).
+- `tools/test_consumer.cmake`: 체크섬 확인, 소스 미포함 확인, 외부 소비자 Debug · Release 빌드 · 실행 통과.
+- 소비자 도구: PACKAGE (file:// 잠금 파일 · 캐시 · SHA-256) · SYSTEM · SOURCE 세 모드 모두 같은 소비자 빌드 · 실행 통과.
+
+**검증하지 못한 것**
+- Linux · macOS 빌드 · 실행 (이 기계에 GCC/Clang 없음). CI 워크플로는 원격에서 아직 돌지 않았다.
+- 추출 전후 성능 비교 (기준 벤치 없음).
+- Sandbox 통합 (Phase 5) 전체.
+
+**남은 일** → docs/roadmap/ROADMAP.md, docs/MIGRATION.md 3장.
+
+### 벤치마크 첫 측정 (`benchmarks/`, Release, 같은 기계, 2026-12-08)
+
+이번 측정은 Axiontela 자체의 기준선일 뿐이다. Sandbox 원본과 같은 조건에서 비교한 결과는 아직 없다.
+두 번 실행 사이에 최대 약 2배 차이가 났다 (전원 · 클럭 · 백그라운드 부하로 추정 — 고정 환경이 아니다). 그래서 범위로 적는다.
+
+| 항목 | ns/op (실행 1 – 실행 2) |
+|---|---|
+| fnv1a64 (64 B) | 27.8 – 62.7 |
+| sha256 (64 B) | 318 – 510 |
+| CounterRng::nextU64 | 1.05 – 1.30 |
+| ByteWriter varU + reader | 3.4 – 8.6 |
+| SmallVector<int,8> push ×8 | 3.5 – 4.4 |
+| utf16::fromUtf8 (64 B) | 75 – 171 |
+| log::debug (레벨 꺼짐) | 2.0 – 3.4 |
+| JobSystem submit+wait (Worker 4) | 172 – 302 |
+
+다음 일: 반복 측정 · 중앙값 · CPU 고정 실행 방법을 정한 뒤 같은 벤치를 Sandbox `sbx::` 코드로 빌드해 비교한다.

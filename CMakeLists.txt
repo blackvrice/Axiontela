@@ -1,0 +1,89 @@
+cmake_minimum_required(VERSION 3.28)
+project(Axiontela VERSION 0.1.0 DESCRIPTION "Cross-platform C++23 foundation SDK" LANGUAGES CXX)
+
+# Axiontela — 독립 C++23 기반 라이브러리. docs/ARCHITECTURE.md
+# 모듈 그래프: cmake/AxiontelaModuleGraph.cmake (단일 진실원)
+
+set(AXIONTELA_IS_TOP_LEVEL ${PROJECT_IS_TOP_LEVEL})
+
+option(AXIONTELA_BUILD_TESTS "Build Axiontela unit tests" ${AXIONTELA_IS_TOP_LEVEL})
+option(AXIONTELA_BUILD_EXAMPLES "Build Axiontela examples" ${AXIONTELA_IS_TOP_LEVEL})
+option(AXIONTELA_BUILD_BENCHMARKS "Build Axiontela benchmarks" OFF)
+option(AXIONTELA_INSTALL "Generate Axiontela install rules" ON)
+option(AXIONTELA_WARNINGS_AS_ERRORS "Treat warnings as errors" OFF)
+option(AXIONTELA_ENABLE_SANITIZERS "Build with ASan + UBSan (GCC/Clang) or ASan (MSVC)" OFF)
+option(AXIONTELA_ENABLE_TSAN "Build with ThreadSanitizer (GCC/Clang, not with ASan)" OFF)
+
+# 정적 라이브러리가 기본이다 (초기 배포). 동적 라이브러리는 [계획] — 공개 API 에 export 매크로가 아직 없다.
+if(BUILD_SHARED_LIBS)
+    message(FATAL_ERROR "Axiontela: shared library builds are not supported yet (planned). Configure with BUILD_SHARED_LIBS=OFF.")
+endif()
+
+include(GNUInstallDirs)
+include(CMakePackageConfigHelpers)
+include(cmake/AxiontelaModuleGraph.cmake)
+include(cmake/AxiontelaCompilerSettings.cmake)
+include(cmake/AxiontelaModules.cmake)
+
+find_package(Threads REQUIRED)
+
+# --- 버전 헤더 (설치된다) -------------------------------------------------
+set(AXIONTELA_GENERATED_INCLUDE_DIR "${PROJECT_BINARY_DIR}/generated/include")
+if(NOT DEFINED AXIONTELA_GIT_COMMIT)
+    find_package(Git QUIET)
+    set(AXIONTELA_GIT_COMMIT "unknown")
+    if(GIT_FOUND AND EXISTS "${PROJECT_SOURCE_DIR}/.git")
+        execute_process(COMMAND "${GIT_EXECUTABLE}" rev-parse HEAD
+            WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
+            OUTPUT_VARIABLE AXIONTELA_GIT_COMMIT OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
+        if(NOT AXIONTELA_GIT_COMMIT)
+            set(AXIONTELA_GIT_COMMIT "unknown")
+        endif()
+    endif()
+endif()
+configure_file(cmake/Version.hpp.in "${AXIONTELA_GENERATED_INCLUDE_DIR}/axiontela/base/Version.hpp" @ONLY)
+
+# --- 모듈 ------------------------------------------------------------------
+axiontela_resolve_enabled_modules()
+foreach(module IN LISTS AXIONTELA_MODULES)
+    if(module IN_LIST AXIONTELA_ENABLED_MODULES)
+        axiontela_add_module(${module})
+    endif()
+endforeach()
+
+# Base 는 생성된 Version.hpp 와 스레드 라이브러리를 함께 준다
+target_include_directories(AxiontelaBase PUBLIC "$<BUILD_INTERFACE:${AXIONTELA_GENERATED_INCLUDE_DIR}>")
+if(TARGET AxiontelaTask)
+    target_link_libraries(AxiontelaTask PUBLIC Threads::Threads)
+endif()
+if(TARGET AxiontelaPlatform AND WIN32)
+    target_link_libraries(AxiontelaPlatform PUBLIC shell32) # CommandLineToArgvW
+endif()
+
+# Axiontela::Core — 켜진 모든 모듈
+add_library(AxiontelaCore INTERFACE)
+add_library(Axiontela::Core ALIAS AxiontelaCore)
+set_target_properties(AxiontelaCore PROPERTIES EXPORT_NAME Core)
+foreach(module IN LISTS AXIONTELA_ENABLED_MODULES)
+    target_link_libraries(AxiontelaCore INTERFACE Axiontela${module})
+endforeach()
+
+message(STATUS "Axiontela ${PROJECT_VERSION}: modules = ${AXIONTELA_ENABLED_MODULES}")
+
+# --- 테스트 · 예제 · 벤치마크 --------------------------------------------
+if(AXIONTELA_BUILD_TESTS)
+    enable_testing()
+    add_subdirectory(tests)
+endif()
+if(AXIONTELA_BUILD_EXAMPLES)
+    add_subdirectory(examples)
+endif()
+if(AXIONTELA_BUILD_BENCHMARKS)
+    add_subdirectory(benchmarks)
+endif()
+
+# --- 설치 · 패키지 --------------------------------------------------------
+if(AXIONTELA_INSTALL)
+    include(cmake/AxiontelaInstall.cmake)
+    include(packaging/AxiontelaCPack.cmake)
+endif()

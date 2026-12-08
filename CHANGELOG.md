@@ -1,0 +1,16 @@
+# Changelog
+
+## [0.1.0] — unreleased
+
+### Added
+- 모듈 Base · Diagnostics · Utility · Text · Time · Math · Random · Serialization · Collections · IO · Platform · Task.
+- Sandbox `foundation/` 범용 코드, `core/random/CounterRng`, `core/serialization` 의 ByteWriter/Reader, `platform/process` 를 이전 (동작 · 인코딩 동일).
+- 신규: `Result<T>`, `ErrorCode::{Timeout, Cancelled, OutOfMemory, SystemError}`, `Error::systemCode`, `errorCodeFrom` · `makeSystemError`,
+  `Version.hpp`, `PlatformInfo` · `environmentVariable`, `Utf16`, `Stopwatch`, ByteStream `string` · `f32le/f64le`.
+- 일반화: `userConfigDir(appName, overrideEnv)`.
+- CMake 모듈 시스템 (모듈별 타깃 · 의존 자동 연결 · 의존 검사), install/export, 바이너리 패키지 + manifest + SHA-256,
+  소비자 의존 도구 (PACKAGE/SYSTEM/SOURCE · 잠금 파일 · 캐시), GitHub Actions 워크플로.
+
+### Changed (Sandbox 대비)
+- 네임스페이스 `sbx` → `axiontela`, `sbx::rnd` → `axiontela::random`, `sbx::proc` → `axiontela::process`, `sbx::console` · AppPaths → `axiontela::platform`.
+- 매크로 `SBX_ASSERT/VERIFY/ENABLE_ASSERTS` → `AXIONTELA_*`. `ContentId` 별칭 제거 (Sandbox 전용).

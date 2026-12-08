@@ -1,0 +1,39 @@
+# Source map
+
+모듈 하나 = `include/axiontela/<module>/` (공개) + `src/<module>/` (구현) + `tests/unit/test_*.cpp`. 의존은 `cmake/AxiontelaModuleGraph.cmake`.
+플랫폼별 구현 디렉터리 `src/<module>/{windows,posix,linux,macos}/` 는 CMake 가 해당 플랫폼에서만 컴파일한다 (현재는 비어 있다 — 아래 "플랫폼 분기" 열 참조).
+
+| 모듈 | 공개 API | 구현 | 테스트 | 의존 | 플랫폼 분기 |
+|---|---|---|---|---|---|
+| Base | `base/Types.hpp` `base/Error.hpp` `base/Handle.hpp` `base/Version.hpp` (생성: `cmake/Version.hpp.in`) | `src/base/Error.cpp` | `test_error` `test_handle` `test_version` | — | — |
+| Diagnostics | `diagnostics/Assert.hpp` `diagnostics/Log.hpp` | `src/diagnostics/Assert.cpp` `Log.cpp` | `test_assert` `test_log` | Base | — |
+| Utility | `utility/Fnv1a.hpp` `utility/Sha256.hpp` `utility/SemVer.hpp` | `src/utility/Sha256.cpp` `SemVer.cpp` | `test_hash` `test_sha256` `test_semver` | Base | — |
+| Text | `text/Utf8.hpp` `text/Utf16.hpp` `text/TextPosition.hpp` | `src/text/TextPosition.cpp` | `test_utf8` `test_utf16` `test_text_position` | Base | `Utf16.hpp` 의 `toWide/fromWide` (`_WIN32`) |
+| Time | `time/Stopwatch.hpp` | (헤더 전용) | `test_time` | Base | — |
+| Math | `math/Vec2.hpp` | (헤더 전용) | `test_math` | Base | — |
+| Random | `random/CounterRng.hpp` | (헤더 전용) | `test_random` | Base | — |
+| Serialization | `serialization/ByteStream.hpp` | (헤더 전용) | `test_serialization` | Base | — |
+| Collections | `collections/SmallVector.hpp` `collections/FixedString.hpp` | (헤더 전용) | `test_small_vector` `test_fixed_string` | Base, Diagnostics | — |
+| IO | `io/FileIo.hpp` | `src/io/FileIo.cpp` | `test_file_io` | Base | — (std::filesystem) |
+| Platform | `platform/PlatformInfo.hpp` `platform/AppPaths.hpp` `platform/Console.hpp` `platform/Process.hpp` | `src/platform/*.cpp` | `test_platform` | Base, Text | `#if` 분기: `Process.cpp` (Win32 / POSIX), `AppPaths.cpp`, `Console.cpp`, `PlatformInfo.cpp` — `src/platform/<os>/` 분리는 [계획] |
+| Task | `task/JobSystem.hpp` | `src/task/JobSystem.cpp` | `test_job_system` | Base, Diagnostics | — (std::thread) |
+
+## 빌드 · 패키징
+
+| 파일 | 역할 |
+|---|---|
+| `CMakeLists.txt` | 최상위: 옵션, 모듈 생성, `Axiontela::Core`, 테스트 · 예제 · 설치 |
+| `cmake/AxiontelaModuleGraph.cmake` | **모듈 목록 · 의존 (단일 진실원)** |
+| `cmake/AxiontelaModules.cmake` | `axiontela_add_module` — 타깃 · glob · PDB · include 경로 |
+| `cmake/AxiontelaCompilerSettings.cmake` | C++23, CRT, 경고, 새니타이저 |
+| `cmake/AxiontelaInstall.cmake` · `AxiontelaConfig.cmake.in` | install · export · Config/Version 파일 · 패키지 식별 정보 |
+| `cmake/AxiontelaPlatformId.cmake` | 플랫폼 식별자 `<os>-<arch>-<compiler>` |
+| `packaging/AxiontelaCPack.cmake` | CPack (ZIP/TGZ) — 보조 경로 |
+| `packaging/consumer/AxiontelaDependency.cmake` | 소비자용: PACKAGE · SYSTEM · SOURCE 모드, 잠금 파일, 캐시 |
+| `tools/package.cmake` | Debug+Release 패키지, manifest.json, checksums.sha256, 심볼 아카이브 |
+| `tools/test_consumer.cmake` | 패키지 체크섬 검증 + 외부 소비자 빌드 · 실행 |
+| `tools/check_module_deps.cmake` | include 방향 · 공개 헤더 OS 헤더 검사 |
+| `tests/consumer/` | 설치 패키지만으로 빌드하는 외부 프로젝트 |
+| `benchmarks/bench_main.cpp` | 마이크로 벤치 (`-DAXIONTELA_BUILD_BENCHMARKS=ON`) |
+| `.github/workflows/ci.yml` | CI (빌드 · 테스트 · 새니타이저 · 정적 분석 · 패키지 · 릴리스) |
+| `build.cmd` | Windows: vcvars64 를 열고 cmake/ctest 실행 |
