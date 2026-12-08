@@ -66,7 +66,7 @@
 
 ## Phase 5 — Sandbox migration
 
-🟡 foundation 전달 완료 · 검증 (Sandbox 브랜치 `feature/axiontela-integration`, 로컬): OFF · ON CTest 결과 동일 (139/140, 결정론 골든 통과). CounterRng · ByteStream · Process 전달과 push 는 남음. docs/MIGRATION.md 3 · 5장.
+🟡 foundation 전달 완료 · 검증 (Sandbox 브랜치 `feature/axiontela-integration`, push 됨 · master 미병합): OFF · ON CTest 결과 동일 (139/140, 결정론 골든 통과). CounterRng · ByteStream · Process 전달과 PR 은 남음. docs/MIGRATION.md 3 · 5장.
 
 ## Phase 6 — Stabilization
 
