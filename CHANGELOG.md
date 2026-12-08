@@ -3,7 +3,9 @@
 ## [0.1.0] — unreleased
 
 ### Added
-- 모듈 Base · Diagnostics · Utility · Text · Time · Math · Random · Serialization · Collections · IO · Platform · Task.
+- 모듈 Base · Diagnostics · Utility · Text · Time · Math · Random · Serialization · Collections · IO · Platform · Memory · Threading · Event · Profiling · Task.
+- Phase 2 신규: Collections `RingBuffer` · `SparseSet`, Math `Vec3` · `Vec4` · `Quat` · `Mat4` · `MathUtil`, Memory `Arena` · `Pool` · `ObjectPool` · `TrackingResource`,
+  Threading 스레드 이름 · `SpinLock` · `SpscQueue`, Event `Signal` · `ScopedConnection` · `EventQueue`, Profiling `AXIONTELA_PROFILE_SCOPE` · Chrome Trace 내보내기.
 - Sandbox `foundation/` 범용 코드, `core/random/CounterRng`, `core/serialization` 의 ByteWriter/Reader, `platform/process` 를 이전 (동작 · 인코딩 동일).
 - 신규: `Result<T>`, `ErrorCode::{Timeout, Cancelled, OutOfMemory, SystemError}`, `Error::systemCode`, `errorCodeFrom` · `makeSystemError`,
   `Version.hpp`, `PlatformInfo` · `environmentVariable`, `Utf16`, `Stopwatch`, ByteStream `string` · `f32le/f64le`.

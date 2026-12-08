@@ -5,7 +5,7 @@
 | 종류 | 내용 |
 |---|---|
 | 자체 SDK | **없음** (최하위). GraphicsSDK · GraphicsUI · Sandbox 를 include · 링크하지 않는다 |
-| 시스템 | `Threads::Threads` (Task), Windows `shell32` (Platform — CommandLineToArgvW), `kernel32` (기본) |
+| 시스템 | `Threads::Threads` (Task · Threading · Profiling), Windows `shell32` (Platform — CommandLineToArgvW), `kernel32` (기본) |
 | 서드파티 (라이브러리) | 없음 |
 | 서드파티 (테스트 전용) | doctest (MIT) — `tests/third_party/`, 패키지에 들어가지 않는다 |
 | 모듈 간 | `cmake/AxiontelaModuleGraph.cmake` |
@@ -26,7 +26,7 @@ Axiontela-<…>.zip|.tar.gz  + .sha256         아카이브 체크섬
 Axiontela-<…>-symbols.zip  + .sha256         MSVC PDB (lib/Axiontela<Module>[d].pdb)
 ```
 
-헤더 전용 모듈 (Time · Math · Random · Serialization · Collections) 은 `.lib` 가 없다 (INTERFACE 타깃).
+헤더 전용 모듈 (Time · Random · Serialization · Collections · Event) 은 `.lib` 가 없다 (INTERFACE 타깃).
 `src/` · `tests/` · 연구 코드는 패키지에 들어가지 않는다 — `tools/test_consumer.cmake` 가 `.cpp/.c` 가 섞였는지 검사한다.
 
 ### manifest.json (format 1)

@@ -34,12 +34,16 @@ AI 코딩 에이전트와 사람이 이 저장소에서 따르는 규칙. **전�
 | Utility | FNV-1a · SHA-256 (무결성) · SemVer | Base |
 | Text | UTF-8 · UTF-16 · 텍스트 위치 | Base |
 | Time | Stopwatch · steady clock 별칭 | Base |
-| Math | Vec2 · Vec2i | Base |
+| Math | Vec2 · Vec3 · Vec4 · Quat · Mat4 | Base |
 | Random | 결정론 카운터 난수 | Base |
 | Serialization | ByteWriter · ByteReader (LEB128 · LE) | Base |
-| Collections | SmallVector · FixedString | Base, Diagnostics |
+| Collections | SmallVector · FixedString · RingBuffer · SparseSet | Base, Diagnostics |
 | IO | 파일 읽기 · 원자적 쓰기 · 디렉터리 교체 | Base |
 | Platform | 플랫폼 정보 · 환경 변수 · 실행 파일/설정 경로 · 콘솔 · 프로세스 | Base, Text |
+| Memory | Arena · Pool · ObjectPool · TrackingResource (pmr) | Base, Diagnostics |
+| Threading | 스레드 이름 · SpinLock · SpscQueue | Base, Text |
+| Event | Signal/Connection · EventQueue | Base |
+| Profiling | CPU 구간 측정 · Chrome Trace | Base |
 | Task | JobSystem · parallelFor | Base, Diagnostics |
 
 ## 5. 필수 규칙

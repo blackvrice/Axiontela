@@ -19,6 +19,10 @@ set(AXIONTELA_MODULES
     Collections
     IO
     Platform
+    Memory
+    Threading
+    Event
+    Profiling
     Task
 )
 
@@ -33,6 +37,10 @@ set(AXIONTELA_MODULE_DEPS_Serialization Base)
 set(AXIONTELA_MODULE_DEPS_Collections Base Diagnostics)
 set(AXIONTELA_MODULE_DEPS_IO Base)
 set(AXIONTELA_MODULE_DEPS_Platform Base Text)
+set(AXIONTELA_MODULE_DEPS_Memory Base Diagnostics)
+set(AXIONTELA_MODULE_DEPS_Threading Base Text)
+set(AXIONTELA_MODULE_DEPS_Event Base)
+set(AXIONTELA_MODULE_DEPS_Profiling Base)
 set(AXIONTELA_MODULE_DEPS_Task Base Diagnostics)
 
-# [계획] 아직 구현이 없는 모듈 (docs/roadmap/ROADMAP.md): Memory Threading Event Profiling System Plugin
+# [계획] 아직 구현이 없는 모듈 (docs/roadmap/ROADMAP.md): System Plugin

@@ -44,3 +44,20 @@
 | JobSystem submit+wait (Worker 4) | 172 – 302 |
 
 다음 일: 반복 측정 · 중앙값 · CPU 고정 실행 방법을 정한 뒤 같은 벤치를 Sandbox `sbx::` 코드로 빌드해 비교한다.
+
+## 2026-12-08 — Phase 2 모듈 (Collections · Math 확장, Memory · Threading · Event · Profiling)
+
+**무엇을**
+- Collections: `RingBuffer<T,N>` (고정 용량 FIFO · 덮어쓰기), `SparseSet<T>` (u32 키, 연속 값 배열).
+- Math: `Vec3` · `Vec4` · `Quat` · `Mat4` (column-major, `inverse` → `std::optional`) · `MathUtil`. `src/math/Mat4.cpp` 때문에 Math 가 STATIC 이 되었다.
+- Memory: `Arena` (블록 체인 · mark/rewind), `Pool` · `ObjectPool` (프리 리스트), `TrackingResource` (`std::pmr` 통계). 실패는 nullptr.
+- Threading: 스레드 이름 (Windows `SetThreadDescription`, POSIX `pthread_setname_np`) — 첫 플랫폼 분리 구현 (`src/threading/{windows,posix}/`). `SpinLock`, `SpscQueue`.
+- Event: `Signal` (emit 중 connect 는 다음 emit 부터 — 실행 중인 `std::function` 이 vector 재할당으로 옮겨지는 미정의 동작을 피하려고 대기 목록에 둔다), `EventQueue` (타입별, 스레드 안전 enqueue).
+- Profiling: 스레드별 버퍼 + Chrome Trace JSON. 기본 꺼짐.
+
+**왜**: ROADMAP Phase 2 의 ⬜ 항목. 표준에 있는 것 (`std::pmr` · `std::thread` · `std::mutex`) 은 다시 만들지 않고 그 위에 얹었다.
+
+**검증**: Windows MSVC 19.44 Debug · Release 에서 ctest 17/17 (ModuleDependencies 포함). MSVC C4324 (캐시 라인 정렬 채움) 는 `SpscQueue` 안에서만 끈다.
+Linux · macOS 는 CI 결과를 보고 ROADMAP 플랫폼 표에 적는다 — 아직 검증 전.
+
+**남은 일**: [계획] Threading affinity, Mat3, Phase 3 (System · Plugin · BitStream · UUID · Timer).

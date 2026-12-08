@@ -1,7 +1,7 @@
 # Source map
 
 모듈 하나 = `include/axiontela/<module>/` (공개) + `src/<module>/` (구현) + `tests/unit/test_*.cpp`. 의존은 `cmake/AxiontelaModuleGraph.cmake`.
-플랫폼별 구현 디렉터리 `src/<module>/{windows,posix,linux,macos}/` 는 CMake 가 해당 플랫폼에서만 컴파일한다 (현재는 비어 있다 — 아래 "플랫폼 분기" 열 참조).
+플랫폼별 구현 디렉터리 `src/<module>/{windows,posix,linux,macos}/` 는 CMake 가 해당 플랫폼에서만 컴파일한다 (아래 "플랫폼 분기" 열).
 
 | 모듈 | 공개 API | 구현 | 테스트 | 의존 | 플랫폼 분기 |
 |---|---|---|---|---|---|
@@ -10,12 +10,16 @@
 | Utility | `utility/Fnv1a.hpp` `utility/Sha256.hpp` `utility/SemVer.hpp` | `src/utility/Sha256.cpp` `SemVer.cpp` | `test_hash` `test_sha256` `test_semver` | Base | — |
 | Text | `text/Utf8.hpp` `text/Utf16.hpp` `text/TextPosition.hpp` | `src/text/TextPosition.cpp` | `test_utf8` `test_utf16` `test_text_position` | Base | `Utf16.hpp` 의 `toWide/fromWide` (`_WIN32`) |
 | Time | `time/Stopwatch.hpp` | (헤더 전용) | `test_time` | Base | — |
-| Math | `math/Vec2.hpp` | (헤더 전용) | `test_math` | Base | — |
+| Math | `math/Vec2.hpp` `math/Vec3.hpp` `math/Quat.hpp` `math/Mat4.hpp` `math/MathUtil.hpp` | `src/math/Mat4.cpp` (inverse · determinant) | `test_math` | Base | — |
 | Random | `random/CounterRng.hpp` | (헤더 전용) | `test_random` | Base | — |
 | Serialization | `serialization/ByteStream.hpp` | (헤더 전용) | `test_serialization` | Base | — |
-| Collections | `collections/SmallVector.hpp` `collections/FixedString.hpp` | (헤더 전용) | `test_small_vector` `test_fixed_string` | Base, Diagnostics | — |
+| Collections | `collections/SmallVector.hpp` `collections/FixedString.hpp` `collections/RingBuffer.hpp` `collections/SparseSet.hpp` | (헤더 전용) | `test_small_vector` `test_fixed_string` `test_ring_buffer` `test_sparse_set` | Base, Diagnostics | — |
 | IO | `io/FileIo.hpp` | `src/io/FileIo.cpp` | `test_file_io` | Base | — (std::filesystem) |
 | Platform | `platform/PlatformInfo.hpp` `platform/AppPaths.hpp` `platform/Console.hpp` `platform/Process.hpp` | `src/platform/*.cpp` | `test_platform` | Base, Text | `#if` 분기: `Process.cpp` (Win32 / POSIX), `AppPaths.cpp`, `Console.cpp`, `PlatformInfo.cpp` — `src/platform/<os>/` 분리는 [계획] |
+| Memory | `memory/Alignment.hpp` `memory/Arena.hpp` `memory/Pool.hpp` `memory/TrackingResource.hpp` | `src/memory/Memory.cpp` | `test_memory` | Base, Diagnostics | — (std::pmr) |
+| Threading | `threading/Thread.hpp` `threading/SpinLock.hpp` `threading/SpscQueue.hpp` | `src/threading/Thread.cpp` | `test_threading` | Base, Text | `src/threading/windows/ThreadName.cpp` · `src/threading/posix/ThreadName.cpp` |
+| Event | `event/Signal.hpp` `event/EventQueue.hpp` | (헤더 전용) | `test_event` | Base | — |
+| Profiling | `profiling/Profiler.hpp` | `src/profiling/Profiler.cpp` | `test_profiling` | Base | — |
 | Task | `task/JobSystem.hpp` | `src/task/JobSystem.cpp` | `test_job_system` | Base, Diagnostics | — (std::thread) |
 
 ## 빌드 · 패키징

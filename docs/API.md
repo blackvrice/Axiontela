@@ -78,7 +78,20 @@ axiontela::Stopwatch sw;  work();  double ms = sw.elapsedMilliseconds();  auto f
 
 ## Math — `Axiontela::Math`
 
-`Vec2` (f32: `+ - * / dot lengthSquared length`, constexpr), `Vec2i` (i32, x 우선 정렬). 그 밖의 수학 타입은 [계획].
+```cpp
+using namespace axiontela;
+Vec3 n = normalize(cross(b - a, c - a));                    // 0 벡터 → 0 벡터
+Quat q = Quat::fromAxisAngle({0, 1, 0}, radians(90.0f));
+Mat4 world = Mat4::translation(pos) * Mat4::rotation(q) * Mat4::scale({2, 2, 2});
+Vec3 p = transformPoint(world, {1, 0, 0});
+if (auto inv = inverse(world)) { … } else { /* 특이 행렬 */ }
+Quat mid = slerp(q0, q1, 0.5f);
+```
+
+- `Vec2` · `Vec2i` (이전), `Vec3` · `Vec4` (`dot cross length normalize lerp`), `Quat` (해밀턴 곱, `rotate`, `slerp`), `Mat4` (column-major, `columns[c]`, `at(row, col)`, TRS · `transpose` · `inverse` → `std::optional` · `determinant`), `MathUtil` (`kPi radians degrees smoothstep approxEqual`).
+- 좌표계 · 투영 행렬 (그래픽스 API 마다 다름) 은 넣지 않는다 — 그래픽스 SDK 의 몫.
+- f32 연산은 플랫폼 · 컴파일러 플래그에 따라 마지막 비트가 다를 수 있다 → 결정론 시뮬레이션 상태에 쓰지 않는다 (Random · 정수 연산 사용).
+- **TS**: 값 타입 — 공유 읽기 안전.
 
 ## Random — `Axiontela::Random`
 
@@ -112,6 +125,8 @@ axiontela::FixedString<32> name;  if (!name.assign("player")) { /* 넘침 — �
 
 - `SmallVector`: std::vector 와 같은 의미, `eraseUnordered` O(1), `shrinkToFit` 으로만 인라인 복귀.
 - `FixedString<N>`: 힙 없음, 넘치면 실패 (잘라내지 않는다). **TS**: 컨테이너 하나는 한 스레드.
+- `RingBuffer<T, N>`: 인라인 고정 용량 FIFO. `tryPush` (가득 차면 false) · `pushOverwrite` (가장 오래된 것 덮어씀) · `popFront` (빈 버퍼는 단언), 인덱스 0 = 가장 오래된 것.
+- `SparseSet<T>`: u32 키 → 값, 값은 연속 배열 (순회 빠름). `emplace` · `erase` (swap-pop — 순서 바뀜) · `find` · `keys()` · `values()`.
 
 ## IO — `Axiontela::IO`
 
@@ -143,6 +158,69 @@ auto child  = axiontela::process::spawnProcess(argv2, {.cwd = dir, .logFile = lo
 - **Err**: 실행 파일 없음 → `NotFound`. 운영체제 실패 → `IoError` 등.
 - 구현 상태: Windows 실행 검증, Linux · macOS 는 코드 경로만 있고 이 저장소에서 아직 실행 검증하지 않았다 (ROADMAP 플랫폼 표).
 - **TS**: 함수는 재진입 가능. `ChildProcess` 객체 하나는 한 스레드.
+
+## Memory — `Axiontela::Memory`
+
+```cpp
+axiontela::Arena arena(64 * 1024);                 // 프레임 · 로딩 임시 메모리
+auto* verts = arena.allocateArray<Vertex>(n);      // trivially destructible 만 — 소멸자를 부르지 않는다
+auto m = arena.mark();  /* … */  arena.rewind(m);  // 또는 arena.reset() (블록은 남는다), release() (반납)
+
+axiontela::ObjectPool<Particle> pool(256);         // 같은 크기 객체 — O(1) 할당 · 해제, 해제 칸 LIFO 재사용
+Particle* p = pool.create(args...);  pool.destroy(p);
+
+axiontela::TrackingResource tracker;               // std::pmr upstream 통계
+std::pmr::vector<int> v(&tracker);  auto s = tracker.stats();   // bytesInUse · peakBytes · allocations · deallocations
+```
+
+- `isPowerOfTwo` · `alignUp` · `isAligned` (`memory/Alignment.hpp`).
+- **Err**: `Arena::allocate` · `Pool::allocate` 은 실패하면 `nullptr` (예외 없음 — upstream 의 `bad_alloc` 을 잡는다). 정렬이 2 의 거듭제곱이 아니면 단언.
+- **TS**: Arena · Pool 객체 하나는 한 스레드. `TrackingResource` 의 통계는 atomic 이라 여러 스레드에서 써도 된다 (upstream 이 허용하는 만큼).
+- 범용 할당자 (malloc 대체) 는 만들지 않는다 — `std::pmr` 를 쓴다.
+
+## Threading — `Axiontela::Threading`
+
+```cpp
+axiontela::threading::setCurrentThreadName("io-worker");     // Result<void> — 긴 이름은 플랫폼 한도로 자른다
+auto name = axiontela::threading::currentThreadName();       // Result<std::string>
+unsigned n = axiontela::threading::hardwareThreads();         // 최소 1
+axiontela::threading::SpinLock lock;  std::lock_guard g(lock);  // 아주 짧은 임계 구역만
+axiontela::threading::SpscQueue<Msg, 1024> q;  q.tryPush(m);  while (auto x = q.tryPop()) { … }
+```
+
+- 표준에 있는 것 (`std::thread` · `std::mutex` · `std::atomic` · `std::jthread`) 은 그대로 쓴다. 여기에는 표준에 없는 것만 둔다.
+- 스레드 이름: Windows `SetThreadDescription` (UTF-16), Linux `pthread_setname_np` (15 바이트), macOS (63 바이트, 현재 스레드만). UTF-8 경계에서 자른다.
+- **Err**: 운영체제 실패 → `makeSystemError`. **TS**: 함수는 재진입 가능. `SpscQueue` 는 생산자 하나 · 소비자 하나.
+- 구현 상태: Windows 실행 검증. POSIX 경로는 CI 결과로 확인한다 (ROADMAP 플랫폼 표).
+
+## Event — `Axiontela::Event`
+
+```cpp
+axiontela::Signal<int> changed;
+axiontela::ScopedConnection c = changed.connect([](int v) { … });  // c 가 사라지면 끊긴다
+changed.emit(3);
+
+axiontela::EventQueue events;
+auto sub = events.subscribe<Resized>([](const Resized& e) { … });
+events.publish(Resized{800, 600});       // 즉시
+events.enqueue(Resized{1024, 768});      // 아무 스레드 → dispatchQueued() 에서 전달
+```
+
+- emit 중 connect 한 슬롯은 그 emit 에서 부르지 않고, 끊은 슬롯은 (아직이면) 부르지 않는다. Signal 이 먼저 사라져도 Connection 은 안전.
+- **TS**: `Signal` 은 한 스레드. `EventQueue::enqueue` 만 여러 스레드 (mutex), 나머지는 소유 스레드.
+
+## Profiling — `Axiontela::Profiling`
+
+```cpp
+axiontela::profiling::setEnabled(true);
+{ AXIONTELA_PROFILE_SCOPE("update"); … }                 // 이름은 문자열 리터럴 (포인터만 저장)
+std::string json = axiontela::profiling::exportChromeTrace();   // chrome://tracing · Perfetto
+axiontela::profiling::clear();
+```
+
+- 꺼져 있으면 스코프 비용은 atomic load 하나. `AXIONTELA_PROFILING=0` 으로 매크로를 완전히 뺄 수 있다.
+- 스레드당 최대 65536 개 — 넘치면 버리고 `droppedEvents()` 증가.
+- **TS**: 기록은 스레드별 버퍼 (잠금 없음). `exportChromeTrace` · `clear` 는 기록이 멈춘 뒤 부른다.
 
 ## Task — `Axiontela::Task`
 

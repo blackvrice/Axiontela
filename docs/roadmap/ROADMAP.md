@@ -29,16 +29,16 @@
 | 항목 | 상태 |
 |---|---|
 | Collections: SmallVector · FixedString | ✅ (이전) |
-| Collections: RingBuffer · SparseSet | ⬜ |
+| Collections: RingBuffer · SparseSet | ✅ (Windows 테스트) |
 | Math: Vec2/Vec2i | ✅ (이전) |
-| Math: Vec3/Vec4 · Mat3/Mat4 · Quaternion · 보간 | ⬜ |
+| Math: Vec3/Vec4 · Mat4 · Quaternion · 보간 (slerp · lerp · smoothstep) | ✅ (Windows 테스트) — Mat3 ⬜ (필요 시) |
 | Random: CounterRng | ✅ (이전, 동결) |
 | Task: JobSystem · parallelFor | ✅ (이전) |
 | Task: 의존 그래프 · 비동기 · work stealing | ⬜ (측정 뒤) |
-| Memory (Allocator · Pool · Arena · Tracking) | ⬜ |
-| Threading (스레드 이름 · affinity · 스핀락 — 표준에 없는 것만) | ⬜ |
-| Event (Dispatcher · Signal) | ⬜ |
-| Profiling (CPU 구간 측정) | ⬜ |
+| Memory (Arena · Pool · ObjectPool · TrackingResource — 할당자 인터페이스는 std::pmr) | ✅ (Windows 테스트) |
+| Threading (스레드 이름 · SpinLock · SpscQueue) | ✅ Windows 테스트, POSIX 는 CI — affinity ⬜ |
+| Event (Signal · EventQueue) | ✅ (Windows 테스트) |
+| Profiling (CPU 구간 측정 · Chrome Trace 내보내기) | ✅ (Windows 테스트) — GPU · 메모리 프로파일 범위 밖 |
 | benchmarks/ + Sandbox 대비 비교 | 🟡 Axiontela 벤치 8 개 작성 · 1차 측정 (DEVELOPMENT_LOG). Sandbox 대비 비교 ⬜ |
 
 ## Phase 3 — System foundation
@@ -59,7 +59,7 @@
 | 바이너리 패키지 (Debug+Release, manifest, checksums, 심볼 분리) | ✅ | tools/package.cmake (Windows 실행) |
 | 패키지 설치 후 외부 빌드 테스트 | ✅ | tools/test_consumer.cmake (Windows) |
 | PACKAGE/SYSTEM/SOURCE 소비자 모드 · 잠금 파일 · 캐시 | ✅ | packaging/consumer (Windows, file:// URL) |
-| GitHub Actions (빌드 · 테스트 · ASan/UBSan · TSan · clang-tidy · 패키지 · 릴리스) | 🟡 | 워크플로 작성, **아직 원격에서 실행하지 않았다** (저장소 미게시) |
+| GitHub Actions (빌드 · 테스트 · ASan/UBSan · TSan · clang-tidy · 패키지 · 릴리스) | 🟡 | github.com/blackvrice/Axiontela 에서 실행 중 — Windows (MSVC · ASan) · lint · clang-tidy 통과. Linux · macOS 결과는 아래 플랫폼 표 |
 | GitHub Releases 배포 | ⬜ | 태그 `v*` → draft release (워크플로) |
 | 동적 라이브러리 (export 매크로) | ⬜ |
 | GCC/Clang 용 inline namespace ABI 태그 | ⬜ | MSVC 는 detect_mismatch ✅ |
@@ -76,7 +76,7 @@
 
 | 플랫폼 | 구현 | 빌드 | 테스트 실행 | 패키지 · 소비자 | 비고 |
 |---|---|---|---|---|---|
-| Windows x64 / MSVC 19.44 | ✅ | ✅ Debug · Release · ASan | ✅ 13/13 (Debug · Release · ASan) | ✅ | 2026-12-08, 로컬 |
+| Windows x64 / MSVC 19.44 | ✅ | ✅ Debug · Release · ASan | ✅ 17/17 (Debug · Release), ASan 13/13 (모듈 추가 전) · CI windows-msvc · asan 통과 | ✅ | 2026-12-08, 로컬 |
 | Linux x64 / GCC 14 | ✅ (POSIX 경로) | ⬜ | ⬜ | ⬜ | CI 잡 작성됨, 미실행 |
 | Linux x64 / Clang 19 | ✅ | ⬜ | ⬜ | — | CI (ASan/UBSan · TSan · clang-tidy) 미실행 |
 | macOS arm64 / Apple Clang | ✅ (POSIX + `_NSGetExecutablePath`) | ⬜ | ⬜ | ⬜ | CI 잡 작성됨, 미실행 |

@@ -53,9 +53,11 @@ endforeach()
 
 # Base 는 생성된 Version.hpp 와 스레드 라이브러리를 함께 준다
 target_include_directories(AxiontelaBase PUBLIC "$<BUILD_INTERFACE:${AXIONTELA_GENERATED_INCLUDE_DIR}>")
-if(TARGET AxiontelaTask)
-    target_link_libraries(AxiontelaTask PUBLIC Threads::Threads)
-endif()
+foreach(threaded IN ITEMS Task Threading Profiling)
+    if(TARGET Axiontela${threaded})
+        target_link_libraries(Axiontela${threaded} PUBLIC Threads::Threads)
+    endif()
+endforeach()
 if(TARGET AxiontelaPlatform AND WIN32)
     target_link_libraries(AxiontelaPlatform PUBLIC shell32) # CommandLineToArgvW
 endif()
