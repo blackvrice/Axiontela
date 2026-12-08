@@ -59,7 +59,7 @@
 | 바이너리 패키지 (Debug+Release, manifest, checksums, 심볼 분리) | ✅ | tools/package.cmake (Windows 실행) |
 | 패키지 설치 후 외부 빌드 테스트 | ✅ | tools/test_consumer.cmake (Windows) |
 | PACKAGE/SYSTEM/SOURCE 소비자 모드 · 잠금 파일 · 캐시 | ✅ | packaging/consumer (Windows, file:// URL) |
-| GitHub Actions (빌드 · 테스트 · ASan/UBSan · TSan · clang-tidy · 패키지 · 릴리스) | 🟡 | github.com/blackvrice/Axiontela — Windows (MSVC · ASan) · lint · linux-clang · TSan 통과 (e0d20da). linux-gcc · ASan · macOS · 패키지 잡은 결과 대기 |
+| GitHub Actions (빌드 · 테스트 · ASan/UBSan · TSan · clang-tidy · 패키지 · 릴리스) | 🟡 | a2916b1: lint · windows-msvc · windows-msvc-asan · linux-gcc (패키지 포함) · linux-clang · ASan · TSan · clang-tidy · shared 통과. macOS 미실행 (러너 대기) |
 | GitHub Releases 배포 | ⬜ | 태그 `v*` → draft release (워크플로) |
 | 동적 라이브러리 (`BUILD_SHARED_LIBS=ON`, Windows 는 WINDOWS_EXPORT_ALL_SYMBOLS) | 🟡 | 빌드 · 테스트: Windows MSVC Debug 19/19 (로컬), Linux GCC 는 CI `shared` 잡. 동적 바이너리 패키지 ⬜ |
 | inline namespace ABI 태그 (`axiontela::abi_v0_1`, 모든 컴파일러) | ✅ | `cmake/Version.hpp.in`, `test_version` 의 static_assert. MSVC 는 detect_mismatch 도 유지 |
@@ -76,10 +76,10 @@
 
 | 플랫폼 | 구현 | 빌드 | 테스트 실행 | 패키지 · 소비자 | 비고 |
 |---|---|---|---|---|---|
-| Windows x64 / MSVC 19.44 | ✅ | ✅ Debug · Release · ASan | ✅ 19/19 (Debug · Release, 로컬) · CI windows-msvc · windows-msvc-asan 통과 (Phase 2 커밋) | ✅ | 2026-12-08, 로컬 |
-| Linux x64 / GCC 14 | ✅ (POSIX 경로) | ⬜ | ⬜ | ⬜ | CI 잡 작성됨, 미실행 |
-| Linux x64 / Clang 19 | ✅ | ✅ CI | ✅ CI linux-clang · TSan (e0d20da) | — | ASan 결과 대기 |
-| macOS arm64 / Apple Clang | ✅ (POSIX + `_NSGetExecutablePath`) | ⬜ | ⬜ | ⬜ | CI 잡 작성됨, 미실행 |
+| Windows x64 / MSVC 19.44 | ✅ | ✅ Debug · Release · ASan · 동적 | ✅ 19/19 로컬 + CI windows-msvc · windows-msvc-asan (a2916b1) | ✅ 로컬 + CI | 2026-12-09 |
+| Linux x64 / GCC 14 | ✅ | ✅ CI (정적 · 동적) | ✅ CI linux-gcc · shared (a2916b1) | ✅ CI (package · consumer) | GitHub ubuntu-24.04 러너 |
+| Linux x64 / Clang 19 | ✅ | ✅ CI | ✅ CI linux-clang · ASan+UBSan · TSan (a2916b1) | — | clang-tidy-19 통과 |
+| macOS arm64 / Apple Clang | ✅ (POSIX + `_NSGetExecutablePath` · sysctl · mach) | ⬜ | ⬜ | ⬜ | CI 잡 (macos-15) 이 러너를 기다리는 중 — 아직 한 번도 실행되지 않았다 |
 | Windows ARM64 · Linux ARM64 · macOS x64 | 🟡 (아키텍처 식별만) | ⬜ | ⬜ | ⬜ | 확장 지원 |
 
-Linux · macOS 의 POSIX 코드는 Sandbox 에서 그대로 옮긴 것이다 (Sandbox CI 에서 과거 빌드됨 — 현재 Sandbox CI 는 Windows 만, ADR-0279). 이 저장소에서는 실행 검증 전이다.
+Linux 는 GitHub Actions 에서 실행 검증했다. macOS 는 구현만 있고 실행 검증 전이다.
