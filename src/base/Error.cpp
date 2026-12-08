@@ -64,6 +64,10 @@ ErrorCode errorCodeFrom(std::error_code ec) noexcept {
     if (cond.category() != std::generic_category()) {
         return ErrorCode::SystemError;
     }
+    // ENOTSUP 와 EOPNOTSUPP 는 Linux 에서 같은 값이다 — switch 의 중복 case 를 피해 먼저 본다
+    if (cond == std::errc::operation_not_supported) {
+        return ErrorCode::Unsupported;
+    }
     switch (static_cast<std::errc>(cond.value())) {
     case std::errc::no_such_file_or_directory:
     case std::errc::no_such_device:
@@ -88,7 +92,6 @@ ErrorCode errorCodeFrom(std::error_code ec) noexcept {
         return ErrorCode::Cancelled;
     case std::errc::function_not_supported:
     case std::errc::not_supported:
-    case std::errc::operation_not_supported:
         return ErrorCode::Unsupported;
     case std::errc::io_error:
     case std::errc::no_space_on_device:

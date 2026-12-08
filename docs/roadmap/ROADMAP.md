@@ -78,7 +78,7 @@
 |---|---|---|---|---|---|
 | Windows x64 / MSVC 19.44 | ✅ | ✅ Debug · Release · ASan | ✅ 13/13 (Debug · Release · ASan) | ✅ | 2026-12-08, 로컬 |
 | Linux x64 / GCC 14 | ✅ (POSIX 경로) | ⬜ | ⬜ | ⬜ | CI 잡 작성됨, 미실행 |
-| Linux x64 / Clang 18 | ✅ | ⬜ | ⬜ | — | CI (ASan/UBSan · TSan · clang-tidy) 미실행 |
+| Linux x64 / Clang 19 | ✅ | ⬜ | ⬜ | — | CI (ASan/UBSan · TSan · clang-tidy) 미실행 |
 | macOS arm64 / Apple Clang | ✅ (POSIX + `_NSGetExecutablePath`) | ⬜ | ⬜ | ⬜ | CI 잡 작성됨, 미실행 |
 | Windows ARM64 · Linux ARM64 · macOS x64 | 🟡 (아키텍처 식별만) | ⬜ | ⬜ | ⬜ | 확장 지원 |
 

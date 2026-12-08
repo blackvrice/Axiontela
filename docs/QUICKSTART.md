@@ -27,7 +27,7 @@ int main() {
 }
 ```
 
-요구 사항: C++23 컴파일러 (MSVC 19.40+ · GCC 14+ · Clang 18+ with libstdc++ 14 · Apple Clang 16+), CMake 3.28+.
+요구 사항: C++23 컴파일러 (MSVC 19.40+ · GCC 14+ · Clang 19+ with libstdc++ 14 · Apple Clang 16+), CMake 3.28+.
 패키지와 같은 컴파일러 계열 · CRT (`manifest.json` 의 `compiler` · `abi.msvcRuntime`) 를 쓴다.
 
 ## 2. 잠금 파일로 버전 고정 (PACKAGE 모드)
