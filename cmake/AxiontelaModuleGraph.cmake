@@ -24,6 +24,8 @@ set(AXIONTELA_MODULES
     Event
     Profiling
     Task
+    System
+    Plugin
 )
 
 set(AXIONTELA_MODULE_DEPS_Base "")
@@ -42,5 +44,6 @@ set(AXIONTELA_MODULE_DEPS_Threading Base Text)
 set(AXIONTELA_MODULE_DEPS_Event Base)
 set(AXIONTELA_MODULE_DEPS_Profiling Base)
 set(AXIONTELA_MODULE_DEPS_Task Base Diagnostics)
+set(AXIONTELA_MODULE_DEPS_System Base)
+set(AXIONTELA_MODULE_DEPS_Plugin Base)
 
-# [계획] 아직 구현이 없는 모듈 (docs/roadmap/ROADMAP.md): System Plugin

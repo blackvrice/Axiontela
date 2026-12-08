@@ -58,6 +58,12 @@ foreach(threaded IN ITEMS Task Threading Profiling)
         target_link_libraries(Axiontela${threaded} PUBLIC Threads::Threads)
     endif()
 endforeach()
+if(TARGET AxiontelaPlugin AND NOT WIN32)
+    target_link_libraries(AxiontelaPlugin PUBLIC ${CMAKE_DL_LIBS}) # dlopen
+endif()
+if(TARGET AxiontelaSystem AND WIN32)
+    target_link_libraries(AxiontelaSystem PUBLIC advapi32) # RegGetValueA (ARM64 CPU 이름)
+endif()
 if(TARGET AxiontelaPlatform AND WIN32)
     target_link_libraries(AxiontelaPlatform PUBLIC shell32) # CommandLineToArgvW
 endif()

@@ -7,12 +7,12 @@
 |---|---|---|---|---|---|
 | Base | `base/Types.hpp` `base/Error.hpp` `base/Handle.hpp` `base/Version.hpp` (생성: `cmake/Version.hpp.in`) | `src/base/Error.cpp` | `test_error` `test_handle` `test_version` | — | — |
 | Diagnostics | `diagnostics/Assert.hpp` `diagnostics/Log.hpp` | `src/diagnostics/Assert.cpp` `Log.cpp` | `test_assert` `test_log` | Base | — |
-| Utility | `utility/Fnv1a.hpp` `utility/Sha256.hpp` `utility/SemVer.hpp` | `src/utility/Sha256.cpp` `SemVer.cpp` | `test_hash` `test_sha256` `test_semver` | Base | — |
+| Utility | `utility/Fnv1a.hpp` `utility/Sha256.hpp` `utility/SemVer.hpp` `utility/Uuid.hpp` | `src/utility/Sha256.cpp` `SemVer.cpp` `Uuid.cpp` | `test_hash` `test_sha256` `test_semver` `test_uuid` | Base | — |
 | Text | `text/Utf8.hpp` `text/Utf16.hpp` `text/TextPosition.hpp` | `src/text/TextPosition.cpp` | `test_utf8` `test_utf16` `test_text_position` | Base | `Utf16.hpp` 의 `toWide/fromWide` (`_WIN32`) |
-| Time | `time/Stopwatch.hpp` | (헤더 전용) | `test_time` | Base | — |
+| Time | `time/Stopwatch.hpp` `time/FramePacer.hpp` | (헤더 전용) | `test_time` `test_frame_pacer` | Base | — |
 | Math | `math/Vec2.hpp` `math/Vec3.hpp` `math/Quat.hpp` `math/Mat4.hpp` `math/MathUtil.hpp` | `src/math/Mat4.cpp` (inverse · determinant) | `test_math` | Base | — |
 | Random | `random/CounterRng.hpp` | (헤더 전용) | `test_random` | Base | — |
-| Serialization | `serialization/ByteStream.hpp` | (헤더 전용) | `test_serialization` | Base | — |
+| Serialization | `serialization/ByteStream.hpp` `serialization/BitStream.hpp` | (헤더 전용) | `test_serialization` `test_bitstream` | Base | — |
 | Collections | `collections/SmallVector.hpp` `collections/FixedString.hpp` `collections/RingBuffer.hpp` `collections/SparseSet.hpp` | (헤더 전용) | `test_small_vector` `test_fixed_string` `test_ring_buffer` `test_sparse_set` | Base, Diagnostics | — |
 | IO | `io/FileIo.hpp` | `src/io/FileIo.cpp` | `test_file_io` | Base | — (std::filesystem) |
 | Platform | `platform/PlatformInfo.hpp` `platform/AppPaths.hpp` `platform/Console.hpp` `platform/Process.hpp` | `src/platform/*.cpp` | `test_platform` | Base, Text | `#if` 분기: `Process.cpp` (Win32 / POSIX), `AppPaths.cpp`, `Console.cpp`, `PlatformInfo.cpp` — `src/platform/<os>/` 분리는 [계획] |
@@ -21,6 +21,8 @@
 | Event | `event/Signal.hpp` `event/EventQueue.hpp` | (헤더 전용) | `test_event` | Base | — |
 | Profiling | `profiling/Profiler.hpp` | `src/profiling/Profiler.cpp` | `test_profiling` | Base | — |
 | Task | `task/JobSystem.hpp` | `src/task/JobSystem.cpp` | `test_job_system` | Base, Diagnostics | — (std::thread) |
+| System | `system/SystemInfo.hpp` | `src/system/CpuId.hpp` (x86 CPUID) | `test_system` | Base | `src/system/{windows,linux,macos}/SystemInfo.cpp` |
+| Plugin | `plugin/DynamicLibrary.hpp` `plugin/Plugin.hpp` | `src/plugin/Plugin.cpp` | `test_plugin` + `tests/plugin/test_plugin_module.cpp` (MODULE 라이브러리) | Base | `src/plugin/{windows,posix}/DynamicLibrary.cpp` |
 
 ## 빌드 · 패키징
 

@@ -1,7 +1,7 @@
 # Roadmap & status
 
 표기: ✅ 완료 (검증 근거 있음) · 🟡 일부 · ⬜ 미착수 · [계획] 설계만.
-마지막 갱신: 2026-12-08.
+마지막 갱신: 2026-12-09.
 
 ## Phase 0 — 기존 코드 분석
 
@@ -17,9 +17,9 @@
 |---|---|
 | 독립 프로젝트 · CMake 모듈 시스템 · 프리셋 | ✅ |
 | Base (Types · Error/Result · OS 오류 변환 · Handle · Version) | ✅ |
-| Utility (FNV-1a · SHA-256 · SemVer) | ✅ — UUID ⬜ |
+| Utility (FNV-1a · SHA-256 · SemVer · UUID) | ✅ |
 | Diagnostics (Assert · Log) | ✅ — Scrub/Report/Crash 는 보류 (분석 문서) |
-| Time (Stopwatch) | ✅ — Timer · FramePacer ⬜ |
+| Time (Stopwatch · Timer · FramePacer · FixedTimestep) | ✅ |
 | Text (UTF-8 · UTF-16 · TextPosition) | ✅ |
 | IO (FileIo) | ✅ — 스트림 · 파일 감시 ⬜ |
 | 기본 Platform (PlatformInfo · 환경 변수 · AppPaths · Console · Process) | ✅ — `src/platform/<os>/` 분리 ⬜ |
@@ -46,10 +46,10 @@
 | 항목 | 상태 |
 |---|---|
 | Serialization: ByteWriter/Reader | ✅ (이전, 동결) |
-| Serialization: BitStream · 직렬화 인터페이스 | ⬜ |
-| System (CPU · 메모리 정보) | ⬜ |
-| Plugin (동적 라이브러리 로딩) | ⬜ |
-| 플랫폼별 구현 확장 | ⬜ |
+| Serialization: BitStream | ✅ (Windows 테스트) — 직렬화 visitor 인터페이스는 Sandbox 에 남는다 (MIGRATION.md) |
+| System (CPU · 메모리 · 프로세스 메모리 정보) | ✅ Windows 테스트, Linux · macOS 는 CI |
+| Plugin (DynamicLibrary · 설명자 · loadPlugin) | ✅ Windows 테스트, POSIX 는 CI |
+| 플랫폼별 구현 확장 | 🟡 Threading · System · Plugin 은 `src/<module>/<os>/` — Platform 분리는 Phase 4 |
 
 ## Phase 4 — SDK packaging
 
@@ -76,9 +76,9 @@
 
 | 플랫폼 | 구현 | 빌드 | 테스트 실행 | 패키지 · 소비자 | 비고 |
 |---|---|---|---|---|---|
-| Windows x64 / MSVC 19.44 | ✅ | ✅ Debug · Release · ASan | ✅ 17/17 (Debug · Release), ASan 13/13 (모듈 추가 전) · CI windows-msvc · asan 통과 | ✅ | 2026-12-08, 로컬 |
+| Windows x64 / MSVC 19.44 | ✅ | ✅ Debug · Release · ASan | ✅ 19/19 (Debug · Release, 로컬) · CI windows-msvc · windows-msvc-asan 통과 (Phase 2 커밋) | ✅ | 2026-12-08, 로컬 |
 | Linux x64 / GCC 14 | ✅ (POSIX 경로) | ⬜ | ⬜ | ⬜ | CI 잡 작성됨, 미실행 |
-| Linux x64 / Clang 19 | ✅ | ⬜ | ⬜ | — | CI (ASan/UBSan · TSan · clang-tidy) 미실행 |
+| Linux x64 / Clang 19 | ✅ | ✅ CI | ✅ CI linux-clang (Phase 2 커밋 fcb30ef) | — | ASan/TSan 잡은 런타임 패키지 누락으로 실패 → 수정 중. clang-tidy 통과 |
 | macOS arm64 / Apple Clang | ✅ (POSIX + `_NSGetExecutablePath`) | ⬜ | ⬜ | ⬜ | CI 잡 작성됨, 미실행 |
 | Windows ARM64 · Linux ARM64 · macOS x64 | 🟡 (아키텍처 식별만) | ⬜ | ⬜ | ⬜ | 확장 지원 |
 

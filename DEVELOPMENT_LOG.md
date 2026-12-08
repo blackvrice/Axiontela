@@ -61,3 +61,17 @@
 Linux · macOS 는 CI 결과를 보고 ROADMAP 플랫폼 표에 적는다 — 아직 검증 전.
 
 **남은 일**: [계획] Threading affinity, Mat3, Phase 3 (System · Plugin · BitStream · UUID · Timer).
+
+## 2026-12-09 — Phase 3 (System · Plugin · BitStream · UUID · Timer/FramePacer)
+
+**무엇을**
+- System 모듈: CPU (CPUID · 운영체제 토폴로지) · 물리 메모리 · 프로세스 RSS. `src/system/{windows,linux,macos}/`.
+- Plugin 모듈: `DynamicLibrary` (LoadLibraryExW / dlopen RAII), C 설명자 `axiontela_plugin_descriptor` + ABI · API 버전 검사 (`loadPlugin`).
+  테스트용 MODULE 라이브러리 `tests/plugin/test_plugin_module.cpp` 를 빌드해 실제로 불러온다.
+- Utility `Uuid` (v4 · 파싱 · 결정론 `fromRandomBits`), Serialization `BitWriter/BitReader` (새 형식 — ByteStream 동결과 무관), Time `FramePacer` · `FixedTimestep` · `Timer`.
+- CI: `--no-install-recommends` 로 빠진 `libclang-rt-19-dev` 를 sanitizer 잡에 명시.
+
+**검증**: Windows MSVC Debug · Release ctest 19/19. `cpuInfo` 가 실제 CPU (i7-14700K, 28 논리 / 20 물리, 64 B 라인) 를 읽는 것 확인.
+CI (fcb30ef): linux-clang 빌드 · 테스트 통과 — Phase 2 모듈의 첫 Linux 실행 검증. linux-gcc · macOS 는 결과 대기.
+
+**남은 일**: Linux · macOS 의 System · Plugin 실행 결과 확인. Axiontela 자체 동적 라이브러리 빌드 [계획].

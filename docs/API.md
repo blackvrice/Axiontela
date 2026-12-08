@@ -55,6 +55,7 @@ bool ok = v && r && r->contains(*v);
 ```
 
 - SHA-256 은 무결성 확인용이다 — 보안 · 서명 API 가 아니다.
+- `Uuid` (`utility/Uuid.hpp`): `generateV4()` (random_device 시드, 스레드별) · `fromRandomBits(hi, lo)` (결정론) · `parse` → `Result<Uuid>` · `toString` (소문자) · 비교 가능. 보안 토큰 용도가 아니다.
 - **TS**: 순수 함수 · 값 타입. `Sha256` 객체 하나는 한 스레드가.
 
 ## Text — `Axiontela::Text`
@@ -75,6 +76,14 @@ axiontela::Stopwatch sw;  work();  double ms = sw.elapsedMilliseconds();  auto f
 ```
 
 - `steady_clock` 기반 (단조). 결정론 시뮬레이션은 이 값을 보지 않는다. **TS**: 객체 하나는 한 스레드.
+
+```cpp
+axiontela::FramePacer pacer(std::chrono::microseconds(16'667));  pacer.waitForNextFrame();   // sleep + 짧은 spin
+axiontela::FixedTimestep step(std::chrono::milliseconds(50));    for (auto n = step.advance(dt); n > 0; --n) tick();
+axiontela::Timer t(std::chrono::seconds(3));  if (t.expired()) { … }
+```
+
+- `FramePacer`: 한 프레임 넘게 밀리면 따라잡지 않고 기준을 다시 잡는다. `FixedTimestep`: 한 번에 최대 틱 수 (기본 8) — 넘친 시간은 `droppedTime()`.
 
 ## Math — `Axiontela::Math`
 
@@ -115,6 +124,7 @@ if (r.error() || !r.atEnd()) { /* 손상 · 잘림 */ }
 
 - 인코딩: LEB128 · zigzag · 리틀 엔디안 · IEEE 비트 (★ 동결). **Err**: 예외 없이 오류 플래그, 이후 읽기는 0.
 - **Perf**: 쓰기는 호출자 벡터에 push_back, 읽기는 복사 없음 (`string()` 은 버퍼를 가리키는 `string_view`).
+- `BitWriter` · `BitReader` (`serialization/BitStream.hpp`, 신규 — 동결 아님): LSB-first 비트 단위, `write(v, bits)` · `writeSigned` (zigzag) · `writeBool` · `alignToByte`. 끝을 넘으면 오류 플래그.
 
 ## Collections — `Axiontela::Collections`
 
@@ -235,3 +245,30 @@ axiontela::parallelFor(&jobs, count, 256, [&](axiontela::usize b, axiontela::usi
 - 결정론 계약: Job 은 자기 결과 칸에만 쓰고, 결과는 `wait()` 뒤 제출 순서로 읽는다 → Worker 수와 무관한 결과.
 - **TS**: `submit` 은 여러 스레드에서 호출 가능. `JobGroup` 은 진행 중에 파괴하지 않는다 (단언). Job 안에서 예외 금지.
 - **Perf**: 전역 큐 하나 + mutex/condvar (work-stealing 아님). 작은 Job 이 아주 많으면 `parallelFor` 의 조각 크기를 키운다.
+## System — `Axiontela::System`
+
+```cpp
+auto cpu = axiontela::system::cpuInfo();            // vendor · brand · logicalCores · physicalCores · cacheLineBytes (모르면 0/빈 값)
+auto mem = axiontela::system::memoryInfo();         // Result<MemoryInfo{totalPhysicalBytes, availablePhysicalBytes}>
+auto rss = axiontela::system::processMemoryUsage(); // Result<ProcessMemory{residentBytes, peakResidentBytes}>
+```
+
+- 구현: `src/system/windows` (GetLogicalProcessorInformationEx · GlobalMemoryStatusEx · K32GetProcessMemoryInfo), `linux` (sysconf · /proc), `macos` (sysctl · mach). x86 은 CPUID 로 vendor · brand.
+- **Err**: 메모리 조회 실패 → `makeSystemError` / `SystemError`. **TS**: 재진입 가능.
+- 구현 상태: Windows 실행 검증, Linux · macOS 는 CI 결과로 (ROADMAP 플랫폼 표).
+
+## Plugin — `Axiontela::Plugin`
+
+```cpp
+auto lib = axiontela::DynamicLibrary::open(dir / axiontela::DynamicLibrary::fileName("ext"));   // ext.dll · libext.so · libext.dylib
+auto fn  = lib->function<int(int, int)>("ext_add");          // Result<int(*)(int, int)>
+
+// 플러그인: AXIONTELA_PLUGIN_EXPORT const axiontela::PluginDescriptor* axiontela_plugin_descriptor();
+auto plugin = axiontela::loadPlugin(path, /*hostApiVersion=*/3);   // Result<LoadedPlugin{library, name, version, apiVersion}>
+```
+
+- **Err**: 파일 없음 → `NotFound`, 로드 실패 → `SystemError`, 심볼 없음 → `NotFound`, 설명자 없음 → `ValidationFailed`, ABI · API 버전 다름 → `VersionMismatch`.
+- `DynamicLibrary` 가 사라지면 언로드된다 — 그 뒤 함수 포인터를 쓰면 안 된다. 경계는 `extern "C"` 권장 (CRT · 컴파일러가 같아야 C++ 타입 교환 가능).
+- **TS**: 객체 하나는 한 스레드. POSIX 는 `dlopen(RTLD_NOW | RTLD_LOCAL)`.
+- Axiontela 자체의 동적 라이브러리 빌드 (`BUILD_SHARED_LIBS`) 는 [계획] — 지금은 정적 라이브러리만.
+
