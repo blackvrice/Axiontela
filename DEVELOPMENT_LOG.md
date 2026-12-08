@@ -110,3 +110,11 @@ Sandbox 통합 브랜치를 `E:\axiontela-verify\sandbox-{off,on}` 에 Windows M
 - OFF (master 와 같은 코드) · ON (Axiontela 링크) 모두 CTest 139/140, 테스트별 결과가 같다. 결정론 골든 · 리플레이 (`det_*`) 통과. 컴파일 경고 수 같음.
 - 공통 실패 `project_doctor`: 이 PC 의 패키지 캐시가 앱 LocalCache 로 리디렉션되어 `sbx install` 의 '..' 경로 검사에 걸린다 — 환경 문제, 변경과 무관.
 - Sandbox 쪽 기록: 그 브랜치의 DEVELOPMENT_LOG (커밋 e1ab520). push 는 하지 않았다.
+
+## 2026-12-09 — v0.1.0 릴리스 (draft) · Sandbox 를 바이너리 패키지로
+
+- 태그 `v0.1.0` (f477dc1) → CI 전 잡 통과 (macOS 포함) → draft release: windows-x64-msvc (.zip + symbols) · linux-x64-gnu · macos-arm64-appleclang (.tar.gz), 각 `.sha256`. 받은 뒤 체크섬 일치 확인.
+- Sandbox 통합 브랜치: 잠금 파일에 v0.1.0 URL · SHA-256, `SBX_AXIONTELA_MODE` 기본 PACKAGE (1157d83, push).
+- 검증: ON + PACKAGE 로 Sandbox 전체 빌드 · CTest — OFF 기준선과 테스트별 결과 같음, 패키지 lib 링크 확인. draft 라 https 대신 아카이브를 캐시에 미리 넣었다.
+- 문서: DEPENDENCIES 의 잠금 파일 예시 플랫폼 키를 실제 값 `linux-x64-gnu` 로 고쳤다 (GCC 의 CMAKE_CXX_COMPILER_ID = GNU).
+- 남은 일: 릴리스 공개 (사용자), 공개 뒤 https 다운로드 검증.
