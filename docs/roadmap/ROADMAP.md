@@ -59,8 +59,8 @@
 | 바이너리 패키지 (Debug+Release, manifest, checksums, 심볼 분리) | ✅ | tools/package.cmake (Windows 실행) |
 | 패키지 설치 후 외부 빌드 테스트 | ✅ | tools/test_consumer.cmake (Windows) |
 | PACKAGE/SYSTEM/SOURCE 소비자 모드 · 잠금 파일 · 캐시 | ✅ | packaging/consumer (Windows, file:// URL) |
-| GitHub Actions (빌드 · 테스트 · ASan/UBSan · TSan · clang-tidy · 패키지 · 릴리스) | 🟡 | a2916b1: lint · windows-msvc · windows-msvc-asan · linux-gcc (패키지 포함) · linux-clang · ASan · TSan · clang-tidy · shared 통과. macOS 미실행 (러너 대기) |
-| GitHub Releases 배포 | ⬜ | 태그 `v*` → draft release (워크플로) |
+| GitHub Actions (빌드 · 테스트 · ASan/UBSan · TSan · clang-tidy · 패키지 · 릴리스) | ✅ | c597591: 모든 잡 통과 (lint · windows-msvc · windows-msvc-asan · linux-gcc · linux-clang · macos-appleclang · ASan · TSan · clang-tidy · shared), 패키지 3 종 생성 |
+| GitHub Releases 배포 | 🟡 | v0.1.0 태그 → draft release (워크플로). 공개 (publish) 는 저장소 소유자가 한다 |
 | 동적 라이브러리 (`BUILD_SHARED_LIBS=ON`, Windows 는 WINDOWS_EXPORT_ALL_SYMBOLS) | 🟡 | 빌드 · 테스트: Windows MSVC Debug 19/19 (로컬), Linux GCC 는 CI `shared` 잡. 동적 바이너리 패키지 ⬜ |
 | inline namespace ABI 태그 (`axiontela::abi_v0_1`, 모든 컴파일러) | ✅ | `cmake/Version.hpp.in`, `test_version` 의 static_assert. MSVC 는 detect_mismatch 도 유지 |
 
@@ -79,7 +79,7 @@
 | Windows x64 / MSVC 19.44 | ✅ | ✅ Debug · Release · ASan · 동적 | ✅ 19/19 로컬 + CI windows-msvc · windows-msvc-asan (a2916b1) | ✅ 로컬 + CI | 2026-12-09 |
 | Linux x64 / GCC 14 | ✅ | ✅ CI (정적 · 동적) | ✅ CI linux-gcc · shared (a2916b1) | ✅ CI (package · consumer) | GitHub ubuntu-24.04 러너 |
 | Linux x64 / Clang 19 | ✅ | ✅ CI | ✅ CI linux-clang · ASan+UBSan · TSan (a2916b1) | — | clang-tidy-19 통과 |
-| macOS arm64 / Apple Clang | ✅ (POSIX + `_NSGetExecutablePath` · sysctl · mach) | ⬜ | ⬜ | ⬜ | CI 잡 (macos-15) 이 러너를 기다리는 중 — 아직 한 번도 실행되지 않았다 |
+| macOS arm64 / Apple Clang | ✅ (POSIX + `_NSGetExecutablePath` · sysctl · mach) | ✅ CI | ✅ CI macos-appleclang (c597591) | ✅ CI (package · consumer) | GitHub macos-15 러너 |
 | Windows ARM64 · Linux ARM64 · macOS x64 | 🟡 (아키텍처 식별만) | ⬜ | ⬜ | ⬜ | 확장 지원 |
 
-Linux 는 GitHub Actions 에서 실행 검증했다. macOS 는 구현만 있고 실행 검증 전이다.
+Linux · macOS 는 GitHub Actions 러너에서 실행 검증했다 (실제 개발 장비가 아니다).

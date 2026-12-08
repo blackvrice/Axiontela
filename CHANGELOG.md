@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.1.0] — unreleased
+## [0.1.0] — 2026-12-09
 
 ### Added
 - 모듈 Base · Diagnostics · Utility · Text · Time · Math · Random · Serialization · Collections · IO · Platform · Memory · Threading · Event · Profiling · Task · System · Plugin.
