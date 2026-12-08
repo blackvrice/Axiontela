@@ -16,7 +16,7 @@
 #include <axiontela/base/Error.hpp>
 #include <axiontela/base/Types.hpp>
 
-namespace axiontela {
+namespace axiontela::inline AXIONTELA_ABI_NAMESPACE {
 
 struct Uuid {
     std::array<u8, 16> bytes{};

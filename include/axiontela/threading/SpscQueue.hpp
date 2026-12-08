@@ -18,7 +18,7 @@
 
 #include <axiontela/base/Types.hpp>
 
-namespace axiontela::threading {
+namespace axiontela::inline AXIONTELA_ABI_NAMESPACE::threading {
 
 #if defined(_MSC_VER)
 #pragma warning(push)

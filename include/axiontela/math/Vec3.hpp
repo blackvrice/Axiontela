@@ -9,7 +9,7 @@
 
 #include <axiontela/base/Types.hpp>
 
-namespace axiontela {
+namespace axiontela::inline AXIONTELA_ABI_NAMESPACE {
 
 struct Vec3 {
     f32 x = 0.f;

@@ -12,7 +12,7 @@
 
 #include <axiontela/base/Types.hpp>
 
-namespace axiontela {
+namespace axiontela::inline AXIONTELA_ABI_NAMESPACE {
 
 using Clock = std::chrono::steady_clock;
 using Duration = Clock::duration;

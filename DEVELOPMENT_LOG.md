@@ -75,3 +75,19 @@ Linux · macOS 는 CI 결과를 보고 ROADMAP 플랫폼 표에 적는다 — �
 CI (fcb30ef): linux-clang 빌드 · 테스트 통과 — Phase 2 모듈의 첫 Linux 실행 검증. linux-gcc · macOS 는 결과 대기.
 
 **남은 일**: Linux · macOS 의 System · Plugin 실행 결과 확인. Axiontela 자체 동적 라이브러리 빌드 [계획].
+
+## 2026-12-09 — Phase 4 (ABI 태그 · 플랫폼 분리 · 동적 라이브러리)
+
+**무엇을**
+- ABI: `Version.hpp` 에 `AXIONTELA_ABI_NAMESPACE` (= `abi_v0_1`). 모든 헤더 · 소스의 `namespace axiontela… {` 를
+  `namespace axiontela::inline AXIONTELA_ABI_NAMESPACE… {` 로 기계적으로 바꿨다 (C++20 nested inline namespace). 사용자 코드는 그대로 `axiontela::`.
+  Version.hpp 를 직접 · 간접으로 include 하지 않던 헤더 4 개 (Assert · Log · AppPaths · Console) 에 include 추가.
+  동결 코드는 이름공간만 바뀌고 동작 · 인코딩은 그대로 — 동결 단언 테스트 통과.
+- Platform: `Process` · `Console` · `AppPaths` 의 `_WIN32` 분기를 awk 로 풀어 `src/platform/{windows,posix}/` 로 나눴다 (코드 변경 없음, `__APPLE__` 분기는 posix 안에 남김).
+- 동적 라이브러리: `BUILD_SHARED_LIBS=ON` 허용. Windows 는 `CMAKE_WINDOWS_EXPORT_ALL_SYMBOLS`, 실행 파일 · DLL 을 `bin/` 에 모은다. CI `shared` 잡 (Linux GCC) 추가.
+- CI: clang-tidy 가 Linux 에서 windows/macos 소스를 건너뛰게 했다.
+
+**검증**: Windows MSVC 정적 Debug 19/19, 동적 (`build/windows-msvc-shared`) Debug 19/19 — 모듈 DLL 13 개 생성.
+Linux · macOS 는 이번 커밋의 CI 로 확인한다 (플랫폼 분리 · ABI 이름공간이 POSIX 에서 컴파일되는지).
+
+**남은 일**: GitHub Release (첫 태그 — 사용자 확인 뒤), 동적 바이너리 패키지 [계획].

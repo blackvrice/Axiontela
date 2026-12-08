@@ -13,7 +13,9 @@
 #include <filesystem>
 #include <string_view>
 
-namespace axiontela::platform {
+#include <axiontela/base/Version.hpp>
+
+namespace axiontela::inline AXIONTELA_ABI_NAMESPACE::platform {
 
 [[nodiscard]] std::filesystem::path executablePath();
 

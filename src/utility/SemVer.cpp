@@ -5,7 +5,7 @@
 #include <limits>
 #include <optional>
 
-namespace axiontela {
+namespace axiontela::inline AXIONTELA_ABI_NAMESPACE {
 namespace {
 
 constexpr bool isDigit(char c) noexcept {

@@ -1,6 +1,6 @@
 #include <axiontela/base/Error.hpp>
 
-namespace axiontela {
+namespace axiontela::inline AXIONTELA_ABI_NAMESPACE {
 
 std::string_view errorCodeName(ErrorCode code) noexcept {
     switch (code) {
@@ -54,7 +54,7 @@ std::string Error::describe() const {
 
 } // namespace axiontela
 
-namespace axiontela {
+namespace axiontela::inline AXIONTELA_ABI_NAMESPACE {
 
 ErrorCode errorCodeFrom(std::error_code ec) noexcept {
     if (!ec) {

@@ -6,7 +6,7 @@ Sandbox (`docs/12-CODING-STANDARDS.md`) 와 GraphicsSDK 의 규칙을 이어받�
 
 | 대상 | 규칙 | 예 |
 |---|---|---|
-| 네임스페이스 | 소문자 | `axiontela`, `axiontela::io`, `axiontela::platform` |
+| 네임스페이스 | 소문자. 헤더 · 소스에서는 ABI 태그와 함께 연다: `namespace axiontela::inline AXIONTELA_ABI_NAMESPACE::io {` (Version.hpp). 사용은 `axiontela::io::` | `axiontela`, `axiontela::io`, `axiontela::platform` |
 | 타입 · enum · enum 값 | PascalCase | `JobSystem`, `ErrorCode::NotFound` |
 | 함수 · 변수 · 필드 | camelCase | `writeFileAtomic`, `logicalProcessors` |
 | private 멤버 | `m_` 접두 | `m_queue` |

@@ -8,7 +8,7 @@
 #include <intrin.h>
 #endif
 
-namespace axiontela::threading {
+namespace axiontela::inline AXIONTELA_ABI_NAMESPACE::threading {
 
 unsigned hardwareThreads() noexcept {
     const unsigned n = std::thread::hardware_concurrency();

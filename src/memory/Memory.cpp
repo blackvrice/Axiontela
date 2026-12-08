@@ -8,7 +8,7 @@
 
 #include <axiontela/diagnostics/Assert.hpp>
 
-namespace axiontela {
+namespace axiontela::inline AXIONTELA_ABI_NAMESPACE {
 
 // --- Arena ------------------------------------------------------------------
 

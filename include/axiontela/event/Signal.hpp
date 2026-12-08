@@ -20,7 +20,7 @@
 
 #include <axiontela/base/Types.hpp>
 
-namespace axiontela {
+namespace axiontela::inline AXIONTELA_ABI_NAMESPACE {
 
 namespace detail {
 struct SignalState {

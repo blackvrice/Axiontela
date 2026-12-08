@@ -4,6 +4,8 @@
 
 ### Added
 - 모듈 Base · Diagnostics · Utility · Text · Time · Math · Random · Serialization · Collections · IO · Platform · Memory · Threading · Event · Profiling · Task · System · Plugin.
+- Phase 4: 모든 선언을 inline namespace `axiontela::abi_v0_1` 에 둔다 (모든 컴파일러에서 ABI 불일치 링크 오류). `BUILD_SHARED_LIBS=ON` 지원.
+  Platform 구현을 `src/platform/{windows,posix}/` 로 분리 (동작 변화 없음).
 - Phase 3 신규: System `cpuInfo` · `memoryInfo` · `processMemoryUsage`, Plugin `DynamicLibrary` · `PluginDescriptor` · `loadPlugin`, Utility `Uuid`, Serialization `BitWriter` · `BitReader`,
   Time `FramePacer` · `FixedTimestep` · `Timer`.
 - Phase 2 신규: Collections `RingBuffer` · `SparseSet`, Math `Vec3` · `Vec4` · `Quat` · `Mat4` · `MathUtil`, Memory `Arena` · `Pool` · `ObjectPool` · `TrackingResource`,

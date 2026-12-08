@@ -8,7 +8,9 @@
 #include <string>
 #include <vector>
 
-namespace axiontela::platform {
+#include <axiontela/base/Version.hpp>
+
+namespace axiontela::inline AXIONTELA_ABI_NAMESPACE::platform {
 
 void useUtf8Output() noexcept;
 

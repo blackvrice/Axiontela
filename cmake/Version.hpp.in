@@ -1,8 +1,12 @@
 #pragma once
 // 생성된 파일 (cmake/Version.hpp.in). 고치지 않는다.
-// Axiontela 버전 · 빌드 식별.
-// 같은 프로세스에 호환되지 않는 Axiontela 두 벌이 섞이는 것을 막는다: MSVC 는 링크 시 detect_mismatch 로 오류를 낸다
-// (0.x 는 MINOR 가 바뀌면 ABI 가 호환되지 않는다). GCC · Clang 의 inline namespace ABI 태그는 [계획] (docs/roadmap).
+// Axiontela 버전 · 빌드 식별 · ABI 태그.
+//
+// ABI: 같은 프로세스에 호환되지 않는 Axiontela 두 벌이 섞이는 것을 막는다 (0.x 는 MINOR 가 바뀌면 ABI 가 호환되지 않는다).
+// - 모든 선언은 inline namespace `axiontela::abi_v<MAJOR>_<MINOR>` 안에 있다 → 버전이 다른 헤더 · 라이브러리를 섞으면
+//   (모든 컴파일러에서) 링크 시 정의되지 않은 심볼 오류가 난다. 사용자는 계속 `axiontela::` 로 쓴다.
+// - MSVC 는 추가로 detect_mismatch 로 명확한 링크 오류를 낸다.
+// 새 헤더는 이 파일 (또는 base/Types.hpp) 을 include 하고 `namespace axiontela::inline AXIONTELA_ABI_NAMESPACE {` 로 연다.
 
 #define AXIONTELA_VERSION_MAJOR @PROJECT_VERSION_MAJOR@
 #define AXIONTELA_VERSION_MINOR @PROJECT_VERSION_MINOR@
@@ -10,12 +14,13 @@
 #define AXIONTELA_VERSION_STRING "@PROJECT_VERSION@"
 #define AXIONTELA_GIT_COMMIT "@AXIONTELA_GIT_COMMIT@"
 #define AXIONTELA_ABI_TAG "@PROJECT_VERSION_MAJOR@.@PROJECT_VERSION_MINOR@"
+#define AXIONTELA_ABI_NAMESPACE abi_v@PROJECT_VERSION_MAJOR@_@PROJECT_VERSION_MINOR@
 
 #if defined(_MSC_VER)
 #pragma detect_mismatch("axiontela_abi", AXIONTELA_ABI_TAG)
 #endif
 
-namespace axiontela {
+namespace axiontela::inline AXIONTELA_ABI_NAMESPACE {
 
 struct SdkVersion {
     int major;

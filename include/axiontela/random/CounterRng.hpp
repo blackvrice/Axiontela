@@ -9,7 +9,7 @@
 
 #include <axiontela/base/Types.hpp>
 
-namespace axiontela::random {
+namespace axiontela::inline AXIONTELA_ABI_NAMESPACE::random {
 
 [[nodiscard]] constexpr u64 splitMix64(u64 x) noexcept {
     x += 0x9e3779b97f4a7c15ull;

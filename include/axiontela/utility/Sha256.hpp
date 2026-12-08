@@ -11,7 +11,7 @@
 
 #include <axiontela/base/Types.hpp>
 
-namespace axiontela {
+namespace axiontela::inline AXIONTELA_ABI_NAMESPACE {
 
 using Sha256Digest = std::array<u8, 32>;
 

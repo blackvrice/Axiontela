@@ -7,7 +7,7 @@
 
 #include <axiontela/base/Types.hpp>
 
-namespace axiontela::utf8 {
+namespace axiontela::inline AXIONTELA_ABI_NAMESPACE::utf8 {
 
 inline constexpr char32_t kReplacement = 0xFFFD;
 

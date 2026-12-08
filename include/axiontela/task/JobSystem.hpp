@@ -23,7 +23,7 @@
 
 #include <axiontela/base/Types.hpp>
 
-namespace axiontela {
+namespace axiontela::inline AXIONTELA_ABI_NAMESPACE {
 
 // 같이 기다릴 Job 묶음. JobSystem 보다 먼저 사라지면 안 되고, 진행 중인 Job 이 있을 때 파괴하면 안 된다(단언).
 class JobGroup {

@@ -6,7 +6,7 @@
 
 #include <axiontela/base/Version.hpp>
 
-namespace axiontela {
+namespace axiontela::inline AXIONTELA_ABI_NAMESPACE {
 using i8 = std::int8_t;
 using i16 = std::int16_t;
 using i32 = std::int32_t;

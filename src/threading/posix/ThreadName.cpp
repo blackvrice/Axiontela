@@ -7,7 +7,7 @@
 #include <cerrno>
 #include <system_error>
 
-namespace axiontela::threading {
+namespace axiontela::inline AXIONTELA_ABI_NAMESPACE::threading {
 
 Result<void> setCurrentThreadName(std::string_view name) {
 #if defined(__APPLE__)

@@ -20,7 +20,7 @@
 
 #include <axiontela/event/Signal.hpp>
 
-namespace axiontela {
+namespace axiontela::inline AXIONTELA_ABI_NAMESPACE {
 
 class EventQueue {
 public:

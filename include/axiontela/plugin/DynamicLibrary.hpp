@@ -18,7 +18,7 @@
 
 #include <axiontela/base/Error.hpp>
 
-namespace axiontela {
+namespace axiontela::inline AXIONTELA_ABI_NAMESPACE {
 
 class DynamicLibrary {
 public:

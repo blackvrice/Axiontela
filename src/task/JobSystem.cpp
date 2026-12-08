@@ -5,7 +5,7 @@
 
 #include <axiontela/diagnostics/Assert.hpp>
 
-namespace axiontela {
+namespace axiontela::inline AXIONTELA_ABI_NAMESPACE {
 
 JobGroup::~JobGroup() {
     AXIONTELA_ASSERT(idle(), "진행 중인 Job 이 있는 JobGroup 을 파괴했다 (wait() 를 먼저)");

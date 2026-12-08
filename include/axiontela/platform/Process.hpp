@@ -17,7 +17,7 @@
 
 #include <axiontela/base/Error.hpp>
 
-namespace axiontela::process {
+namespace axiontela::inline AXIONTELA_ABI_NAMESPACE::process {
 
 inline constexpr usize kDefaultMaxOutputBytes = usize{1} << 20; // 1 MiB
 

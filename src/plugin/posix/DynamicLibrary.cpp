@@ -4,7 +4,7 @@
 
 #include <system_error>
 
-namespace axiontela {
+namespace axiontela::inline AXIONTELA_ABI_NAMESPACE {
 
 Result<DynamicLibrary> DynamicLibrary::open(const std::filesystem::path& path) {
     std::error_code ec;

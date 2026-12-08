@@ -11,7 +11,7 @@
 
 #include <axiontela/threading/Thread.hpp>
 
-namespace axiontela::threading {
+namespace axiontela::inline AXIONTELA_ABI_NAMESPACE::threading {
 
 class SpinLock {
 public:

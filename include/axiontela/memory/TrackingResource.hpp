@@ -14,7 +14,7 @@
 
 #include <axiontela/base/Types.hpp>
 
-namespace axiontela {
+namespace axiontela::inline AXIONTELA_ABI_NAMESPACE {
 
 struct AllocationStats {
     usize bytesInUse = 0;

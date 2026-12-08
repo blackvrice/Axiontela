@@ -8,7 +8,7 @@
 #include <thread>
 #include <vector>
 
-namespace axiontela::profiling {
+namespace axiontela::inline AXIONTELA_ABI_NAMESPACE::profiling {
 namespace {
 
 struct Event {

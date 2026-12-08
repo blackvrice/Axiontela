@@ -6,7 +6,7 @@
 #include <mutex>
 #include <string>
 
-namespace axiontela::log {
+namespace axiontela::inline AXIONTELA_ABI_NAMESPACE::log {
 namespace {
 
 std::atomic<Level> g_level{Level::Info};

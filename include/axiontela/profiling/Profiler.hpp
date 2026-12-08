@@ -24,7 +24,7 @@
 #define AXIONTELA_PROFILING 1
 #endif
 
-namespace axiontela::profiling {
+namespace axiontela::inline AXIONTELA_ABI_NAMESPACE::profiling {
 
 inline constexpr usize kMaxEventsPerThread = 1u << 16;
 

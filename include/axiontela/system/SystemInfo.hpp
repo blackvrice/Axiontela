@@ -14,7 +14,7 @@
 #include <axiontela/base/Error.hpp>
 #include <axiontela/base/Types.hpp>
 
-namespace axiontela::system {
+namespace axiontela::inline AXIONTELA_ABI_NAMESPACE::system {
 
 struct CpuInfo {
     std::string vendor;      // "GenuineIntel" · "AuthenticAMD" · "Apple" · "ARM" … (모르면 빈 문자열)

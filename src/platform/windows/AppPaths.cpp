@@ -1,3 +1,4 @@
+// windows 구현 — CMake 가 windows 대상에서만 컴파일한다 (src/platform/windows/).
 #include <axiontela/platform/AppPaths.hpp>
 
 #include <cstdint>
@@ -6,17 +7,12 @@
 #include <system_error>
 #include <vector>
 
-#ifdef _WIN32
 // windows.h 를 끌어오지 않으려고 (Foundation 경계) 필요한 함수만 선언한다. kernel32
 extern "C" {
 __declspec(dllimport) unsigned long __stdcall GetModuleFileNameW(void* module, wchar_t* fileName, unsigned long size);
 }
-#elif defined(__APPLE__)
-// <mach-o/dyld.h> 대신 선언만 (libSystem)
-extern "C" int _NSGetExecutablePath(char* buf, std::uint32_t* bufsize);
-#endif
 
-namespace axiontela::platform {
+namespace axiontela::inline AXIONTELA_ABI_NAMESPACE::platform {
 
 namespace fs = std::filesystem;
 
@@ -43,22 +39,9 @@ fs::path userConfigDir(std::string_view appName, std::string_view overrideEnv) {
             return fs::path(d);
         }
     }
-#ifdef _WIN32
     if (const std::string d = env("APPDATA"); !d.empty()) {
         return fs::path(d) / app;
     }
-#elif defined(__APPLE__)
-    if (const std::string d = env("HOME"); !d.empty()) {
-        return fs::path(d) / "Library" / "Application Support" / app;
-    }
-#else
-    if (const std::string d = env("XDG_CONFIG_HOME"); !d.empty()) {
-        return fs::path(d) / app;
-    }
-    if (const std::string d = env("HOME"); !d.empty()) {
-        return fs::path(d) / ".config" / app;
-    }
-#endif
     std::error_code ec;
     fs::path fallback = app;
     fallback += "-config";
@@ -66,7 +49,6 @@ fs::path userConfigDir(std::string_view appName, std::string_view overrideEnv) {
 }
 
 fs::path executablePath() {
-#ifdef _WIN32
     std::vector<wchar_t> buf(1024);
     for (int attempt = 0; attempt < 6; ++attempt) {
         const unsigned long n = GetModuleFileNameW(nullptr, buf.data(), static_cast<unsigned long>(buf.size()));
@@ -79,22 +61,6 @@ fs::path executablePath() {
         buf.resize(buf.size() * 2);
     }
     return {};
-#elif defined(__APPLE__)
-    std::uint32_t size = 0;
-    (void)_NSGetExecutablePath(nullptr, &size); // 필요한 크기
-    std::string buf(size, '\0');
-    if (_NSGetExecutablePath(buf.data(), &size) != 0) {
-        return {};
-    }
-    buf.resize(buf.find('\0') == std::string::npos ? buf.size() : buf.find('\0'));
-    std::error_code ec;
-    const fs::path p = fs::weakly_canonical(fs::path(buf), ec);
-    return ec ? fs::path(buf) : p;
-#else
-    std::error_code ec;
-    const fs::path p = fs::read_symlink("/proc/self/exe", ec);
-    return ec ? fs::path() : p;
-#endif
 }
 
 fs::path dataDir(std::string_view name, const fs::path& buildDefault) {

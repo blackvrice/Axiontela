@@ -2,7 +2,7 @@
 
 #include <format>
 
-namespace axiontela {
+namespace axiontela::inline AXIONTELA_ABI_NAMESPACE {
 
 Result<LoadedPlugin> loadPlugin(const std::filesystem::path& path, u32 expectedApiVersion) {
     auto lib = DynamicLibrary::open(path);

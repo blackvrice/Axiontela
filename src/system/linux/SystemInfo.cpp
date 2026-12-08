@@ -13,7 +13,7 @@
 
 #include "../CpuId.hpp"
 
-namespace axiontela::system {
+namespace axiontela::inline AXIONTELA_ABI_NAMESPACE::system {
 namespace {
 
 std::error_code lastError() {

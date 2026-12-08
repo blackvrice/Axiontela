@@ -3,7 +3,7 @@
 #include <cmath>
 #include <utility>
 
-namespace axiontela {
+namespace axiontela::inline AXIONTELA_ABI_NAMESPACE {
 namespace {
 
 using Rows = std::array<std::array<f32, 8>, 4>; // [A | I] 확대 행렬, 행 우선

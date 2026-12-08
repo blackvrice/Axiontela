@@ -4,7 +4,7 @@
 #include <cstdio>
 #include <cstdlib>
 
-namespace axiontela {
+namespace axiontela::inline AXIONTELA_ABI_NAMESPACE {
 namespace {
 
 void defaultHandler(const AssertInfo& info) {

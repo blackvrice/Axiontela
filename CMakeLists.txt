@@ -14,9 +14,18 @@ option(AXIONTELA_WARNINGS_AS_ERRORS "Treat warnings as errors" OFF)
 option(AXIONTELA_ENABLE_SANITIZERS "Build with ASan + UBSan (GCC/Clang) or ASan (MSVC)" OFF)
 option(AXIONTELA_ENABLE_TSAN "Build with ThreadSanitizer (GCC/Clang, not with ASan)" OFF)
 
-# 정적 라이브러리가 기본이다 (초기 배포). 동적 라이브러리는 [계획] — 공개 API 에 export 매크로가 아직 없다.
+# 정적 라이브러리가 기본이다 (배포 패키지). BUILD_SHARED_LIBS=ON 이면 모듈마다 동적 라이브러리를 만든다:
+# - Windows: CMake 의 WINDOWS_EXPORT_ALL_SYMBOLS 로 함수 · 클래스를 내보낸다 (공개 헤더에 export 매크로가 없다).
+#   공개 헤더에는 내보내야 하는 전역 데이터가 없다 — 새로 추가하지 않는다 (함수로 감싼다).
+# - POSIX: 기본 가시성. 모든 코드는 PIC.
+# - 실행 파일 · DLL 은 한 폴더 (bin/) 에 모아 테스트가 DLL 을 찾게 한다.
+# 동적 라이브러리 바이너리 패키지 (manifest libraryType=shared) 는 [계획] — tools/package.cmake 는 정적만 만든다.
 if(BUILD_SHARED_LIBS)
-    message(FATAL_ERROR "Axiontela: shared library builds are not supported yet (planned). Configure with BUILD_SHARED_LIBS=OFF.")
+    set(CMAKE_WINDOWS_EXPORT_ALL_SYMBOLS ON)
+    set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+    if(NOT CMAKE_RUNTIME_OUTPUT_DIRECTORY)
+        set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/bin")
+    endif()
 endif()
 
 include(GNUInstallDirs)

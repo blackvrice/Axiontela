@@ -15,7 +15,7 @@
 | Serialization | `serialization/ByteStream.hpp` `serialization/BitStream.hpp` | (헤더 전용) | `test_serialization` `test_bitstream` | Base | — |
 | Collections | `collections/SmallVector.hpp` `collections/FixedString.hpp` `collections/RingBuffer.hpp` `collections/SparseSet.hpp` | (헤더 전용) | `test_small_vector` `test_fixed_string` `test_ring_buffer` `test_sparse_set` | Base, Diagnostics | — |
 | IO | `io/FileIo.hpp` | `src/io/FileIo.cpp` | `test_file_io` | Base | — (std::filesystem) |
-| Platform | `platform/PlatformInfo.hpp` `platform/AppPaths.hpp` `platform/Console.hpp` `platform/Process.hpp` | `src/platform/*.cpp` | `test_platform` | Base, Text | `#if` 분기: `Process.cpp` (Win32 / POSIX), `AppPaths.cpp`, `Console.cpp`, `PlatformInfo.cpp` — `src/platform/<os>/` 분리는 [계획] |
+| Platform | `platform/PlatformInfo.hpp` `platform/AppPaths.hpp` `platform/Console.hpp` `platform/Process.hpp` | `src/platform/PlatformInfo.cpp` (공용) | `test_platform` | Base, Text | `src/platform/{windows,posix}/{Process,Console,AppPaths}.cpp` (macOS 차이는 posix 안의 `#if __APPLE__`) |
 | Memory | `memory/Alignment.hpp` `memory/Arena.hpp` `memory/Pool.hpp` `memory/TrackingResource.hpp` | `src/memory/Memory.cpp` | `test_memory` | Base, Diagnostics | — (std::pmr) |
 | Threading | `threading/Thread.hpp` `threading/SpinLock.hpp` `threading/SpscQueue.hpp` | `src/threading/Thread.cpp` | `test_threading` | Base, Text | `src/threading/windows/ThreadName.cpp` · `src/threading/posix/ThreadName.cpp` |
 | Event | `event/Signal.hpp` `event/EventQueue.hpp` | (헤더 전용) | `test_event` | Base | — |

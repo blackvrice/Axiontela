@@ -12,7 +12,7 @@
 
 #include <axiontela/base/Types.hpp>
 
-namespace axiontela {
+namespace axiontela::inline AXIONTELA_ABI_NAMESPACE {
 
 inline constexpr u64 kFnv1a64Offset = 0xcbf29ce484222325ull;
 inline constexpr u64 kFnv1a64Prime = 0x00000100000001b3ull;

@@ -82,7 +82,7 @@ function(axiontela_add_module module)
 
     list(FILTER sources INCLUDE REGEX "\\.cpp$")
     if(sources)
-        add_library(${target} STATIC ${sources} ${headers})
+        add_library(${target} ${sources} ${headers}) # STATIC, 또는 BUILD_SHARED_LIBS=ON 이면 SHARED
         set(scope PUBLIC)
         target_link_libraries(${target} PRIVATE $<BUILD_INTERFACE:axiontela_warnings> $<BUILD_INTERFACE:axiontela_sanitizers>)
         target_include_directories(${target} PRIVATE "${PROJECT_SOURCE_DIR}/src")

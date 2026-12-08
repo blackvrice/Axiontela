@@ -22,7 +22,7 @@
 #include <axiontela/base/Types.hpp>
 #include <axiontela/time/Stopwatch.hpp>
 
-namespace axiontela {
+namespace axiontela::inline AXIONTELA_ABI_NAMESPACE {
 
 class FramePacer {
 public:

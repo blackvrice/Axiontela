@@ -15,7 +15,7 @@
 
 #include <axiontela/base/Types.hpp>
 
-namespace axiontela::platform {
+namespace axiontela::inline AXIONTELA_ABI_NAMESPACE::platform {
 
 enum class OperatingSystem : u8 { Unknown, Windows, Linux, MacOS };
 enum class Architecture : u8 { Unknown, X64, Arm64, X86, Arm32 };

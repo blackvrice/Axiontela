@@ -17,7 +17,7 @@
 #define AXIONTELA_HAS_CPUID 0
 #endif
 
-namespace axiontela::system::detail {
+namespace axiontela::inline AXIONTELA_ABI_NAMESPACE::system::detail {
 
 #if AXIONTELA_HAS_CPUID
 inline std::array<u32, 4> cpuid(u32 leaf) noexcept {

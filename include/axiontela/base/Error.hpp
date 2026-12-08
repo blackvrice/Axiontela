@@ -20,7 +20,7 @@
 
 #include <axiontela/base/Types.hpp>
 
-namespace axiontela {
+namespace axiontela::inline AXIONTELA_ABI_NAMESPACE {
 
 // ★ 값은 바꾸거나 재사용하지 않는다 — 끝에 추가만 한다 (Sandbox 와이어 형식이 숫자로 싣는다).
 enum class ErrorCode : u16 {

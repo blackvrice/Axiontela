@@ -11,7 +11,7 @@
 
 #include <axiontela/base/Error.hpp>
 
-namespace axiontela::io {
+namespace axiontela::inline AXIONTELA_ABI_NAMESPACE::io {
 
 // 파일 전체를 바이트 그대로 읽는다
 [[nodiscard]] Expected<std::string> readFile(const std::filesystem::path& path);

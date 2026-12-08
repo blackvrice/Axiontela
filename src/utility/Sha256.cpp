@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cstring>
 
-namespace axiontela {
+namespace axiontela::inline AXIONTELA_ABI_NAMESPACE {
 namespace {
 
 constexpr std::array<u32, 64> kK{

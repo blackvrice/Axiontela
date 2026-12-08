@@ -11,7 +11,7 @@
 
 #include <axiontela/math/Vec3.hpp>
 
-namespace axiontela {
+namespace axiontela::inline AXIONTELA_ABI_NAMESPACE {
 
 struct Quat {
     f32 x = 0.f;

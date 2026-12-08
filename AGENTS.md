@@ -5,7 +5,7 @@ AI 코딩 에이전트와 사람이 이 저장소에서 따르는 규칙. **전�
 ## 1. 프로젝트
 
 독립 C++23 크로스 플랫폼 기반 SDK. Sandbox 의 범용 기반 코드를 추출했지만 **Sandbox 전용 라이브러리가 아니다**.
-네임스페이스 `axiontela`, 패키지 `Axiontela`, 타깃 `Axiontela::<Module>` · `Axiontela::Core`, include `<axiontela/<module>/File.hpp>`.
+네임스페이스 `axiontela` (파일 안에서는 `namespace axiontela::inline AXIONTELA_ABI_NAMESPACE {` 로 연다 — ABI 태그), 패키지 `Axiontela`, 타깃 `Axiontela::<Module>` · `Axiontela::Core`, include `<axiontela/<module>/File.hpp>`.
 최하위 라이브러리다: 다른 자체 SDK (GraphicsSDK · GraphicsUI · Sandbox) 를 include · 링크하지 않는다.
 
 ## 2. 작업 전에 읽을 것 (필요한 것만)

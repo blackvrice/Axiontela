@@ -68,10 +68,10 @@ Sandbox 의 결정론 시뮬레이션이 쓰는 코드는 **비트 단위로 같
 
 ## 6. 라이브러리 형태 · ABI
 
-- 0.1 은 **정적 라이브러리만**. `BUILD_SHARED_LIBS=ON` 은 구성 단계에서 거부한다 (export 매크로가 아직 없다 — 로드맵).
+- 기본 · 배포 패키지는 **정적 라이브러리**. `BUILD_SHARED_LIBS=ON` 이면 모듈마다 동적 라이브러리 (Windows 는 CMake `WINDOWS_EXPORT_ALL_SYMBOLS` — 공개 헤더에 export 매크로 없음, 그래서 공개 헤더에 내보낼 전역 데이터를 두지 않는다). 동적 바이너리 패키지는 [계획].
 - Debug 접미사 `d` → 한 패키지에 Debug/Release 가 같이 들어간다.
 - MSVC CRT 기본 `/MD` (`AXIONTELA_MSVC_STATIC_RUNTIME=ON` → `/MT`, 패키지 이름에 `-static-crt`).
 - 버전 호환: 0.x 는 MAJOR.MINOR 가 같아야 한다 (`AxiontelaConfigVersion.cmake` = SameMinorVersion).
 - 한 프로세스에 호환되지 않는 두 벌이 섞이는 것: MSVC 는 `#pragma detect_mismatch("axiontela_abi", "0.1")` 로 링크 오류.
-  GCC/Clang 용 inline namespace ABI 태그는 로드맵. 소비자 쪽 `AxiontelaDependency.cmake` 는 이미 연결된 타깃이 있으면 다시 연결하지 않는다.
+  모든 선언은 inline namespace `axiontela::abi_v<MAJOR>_<MINOR>` 안에 있어 버전이 다른 빌드를 섞으면 모든 컴파일러에서 링크 오류가 난다. 소비자 쪽 `AxiontelaDependency.cmake` 는 이미 연결된 타깃이 있으면 다시 연결하지 않는다.
 - 공개 헤더는 UTF-8 (한국어 주석). MSVC 소비자에게 `/utf-8` 을 INTERFACE 로 전파한다.

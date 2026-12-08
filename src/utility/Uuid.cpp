@@ -2,7 +2,7 @@
 
 #include <random>
 
-namespace axiontela {
+namespace axiontela::inline AXIONTELA_ABI_NAMESPACE {
 namespace {
 
 int hexValue(char c) noexcept {

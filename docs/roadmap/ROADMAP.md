@@ -49,7 +49,7 @@
 | Serialization: BitStream | ✅ (Windows 테스트) — 직렬화 visitor 인터페이스는 Sandbox 에 남는다 (MIGRATION.md) |
 | System (CPU · 메모리 · 프로세스 메모리 정보) | ✅ Windows 테스트, Linux · macOS 는 CI |
 | Plugin (DynamicLibrary · 설명자 · loadPlugin) | ✅ Windows 테스트, POSIX 는 CI |
-| 플랫폼별 구현 확장 | 🟡 Threading · System · Plugin 은 `src/<module>/<os>/` — Platform 분리는 Phase 4 |
+| 플랫폼별 구현 확장 | ✅ Threading · System · Plugin · Platform (Process · Console · AppPaths) 은 `src/<module>/<os>/`. `PlatformInfo.cpp` 는 작은 `#if` 만 남아 공용 |
 
 ## Phase 4 — SDK packaging
 
@@ -59,10 +59,10 @@
 | 바이너리 패키지 (Debug+Release, manifest, checksums, 심볼 분리) | ✅ | tools/package.cmake (Windows 실행) |
 | 패키지 설치 후 외부 빌드 테스트 | ✅ | tools/test_consumer.cmake (Windows) |
 | PACKAGE/SYSTEM/SOURCE 소비자 모드 · 잠금 파일 · 캐시 | ✅ | packaging/consumer (Windows, file:// URL) |
-| GitHub Actions (빌드 · 테스트 · ASan/UBSan · TSan · clang-tidy · 패키지 · 릴리스) | 🟡 | github.com/blackvrice/Axiontela 에서 실행 중 — Windows (MSVC · ASan) · lint · clang-tidy 통과. Linux · macOS 결과는 아래 플랫폼 표 |
+| GitHub Actions (빌드 · 테스트 · ASan/UBSan · TSan · clang-tidy · 패키지 · 릴리스) | 🟡 | github.com/blackvrice/Axiontela — Windows (MSVC · ASan) · lint · linux-clang · TSan 통과 (e0d20da). linux-gcc · ASan · macOS · 패키지 잡은 결과 대기 |
 | GitHub Releases 배포 | ⬜ | 태그 `v*` → draft release (워크플로) |
-| 동적 라이브러리 (export 매크로) | ⬜ |
-| GCC/Clang 용 inline namespace ABI 태그 | ⬜ | MSVC 는 detect_mismatch ✅ |
+| 동적 라이브러리 (`BUILD_SHARED_LIBS=ON`, Windows 는 WINDOWS_EXPORT_ALL_SYMBOLS) | 🟡 | 빌드 · 테스트: Windows MSVC Debug 19/19 (로컬), Linux GCC 는 CI `shared` 잡. 동적 바이너리 패키지 ⬜ |
+| inline namespace ABI 태그 (`axiontela::abi_v0_1`, 모든 컴파일러) | ✅ | `cmake/Version.hpp.in`, `test_version` 의 static_assert. MSVC 는 detect_mismatch 도 유지 |
 
 ## Phase 5 — Sandbox migration
 
@@ -78,7 +78,7 @@
 |---|---|---|---|---|---|
 | Windows x64 / MSVC 19.44 | ✅ | ✅ Debug · Release · ASan | ✅ 19/19 (Debug · Release, 로컬) · CI windows-msvc · windows-msvc-asan 통과 (Phase 2 커밋) | ✅ | 2026-12-08, 로컬 |
 | Linux x64 / GCC 14 | ✅ (POSIX 경로) | ⬜ | ⬜ | ⬜ | CI 잡 작성됨, 미실행 |
-| Linux x64 / Clang 19 | ✅ | ✅ CI | ✅ CI linux-clang (Phase 2 커밋 fcb30ef) | — | ASan/TSan 잡은 런타임 패키지 누락으로 실패 → 수정 중. clang-tidy 통과 |
+| Linux x64 / Clang 19 | ✅ | ✅ CI | ✅ CI linux-clang · TSan (e0d20da) | — | ASan 결과 대기 |
 | macOS arm64 / Apple Clang | ✅ (POSIX + `_NSGetExecutablePath`) | ⬜ | ⬜ | ⬜ | CI 잡 작성됨, 미실행 |
 | Windows ARM64 · Linux ARM64 · macOS x64 | 🟡 (아키텍처 식별만) | ⬜ | ⬜ | ⬜ | 확장 지원 |
 

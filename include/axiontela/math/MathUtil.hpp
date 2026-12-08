@@ -11,7 +11,7 @@
 
 #include <axiontela/base/Types.hpp>
 
-namespace axiontela {
+namespace axiontela::inline AXIONTELA_ABI_NAMESPACE {
 
 inline constexpr f32 kPi = std::numbers::pi_v<f32>;
 inline constexpr f32 kTwoPi = 2.f * std::numbers::pi_v<f32>;

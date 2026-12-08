@@ -10,7 +10,7 @@
 
 #include <system_error>
 
-namespace axiontela {
+namespace axiontela::inline AXIONTELA_ABI_NAMESPACE {
 
 Result<DynamicLibrary> DynamicLibrary::open(const std::filesystem::path& path) {
     // LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR: 플러그인 폴더의 의존 DLL 을 찾는다 (절대 경로일 때만 의미)

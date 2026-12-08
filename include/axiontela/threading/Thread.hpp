@@ -13,7 +13,7 @@
 
 #include <axiontela/base/Error.hpp>
 
-namespace axiontela::threading {
+namespace axiontela::inline AXIONTELA_ABI_NAMESPACE::threading {
 
 [[nodiscard]] Result<void> setCurrentThreadName(std::string_view name);
 [[nodiscard]] Result<std::string> currentThreadName();

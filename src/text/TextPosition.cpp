@@ -6,7 +6,7 @@
 
 #include <axiontela/text/Utf8.hpp>
 
-namespace axiontela::text {
+namespace axiontela::inline AXIONTELA_ABI_NAMESPACE::text {
 
 namespace {
 

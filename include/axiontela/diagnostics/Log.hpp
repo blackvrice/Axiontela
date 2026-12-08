@@ -14,7 +14,9 @@
 #include <utility>
 #include <vector>
 
-namespace axiontela::log {
+#include <axiontela/base/Version.hpp>
+
+namespace axiontela::inline AXIONTELA_ABI_NAMESPACE::log {
 
 enum class Level : unsigned char { Trace = 0, Debug, Info, Warn, Error, Fatal, Off };
 

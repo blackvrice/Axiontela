@@ -1,6 +1,6 @@
+// windows 구현 — CMake 가 windows 대상에서만 컴파일한다 (src/platform/windows/).
 #include <axiontela/platform/Console.hpp>
 
-#ifdef _WIN32
 // windows.h 를 끌어오지 않으려고 (Foundation 경계, tools/check_includes.py) 필요한 함수만 선언한다. kernel32 · shell32.
 extern "C" {
 __declspec(dllimport) int __stdcall SetConsoleOutputCP(unsigned int codePageId);
@@ -11,18 +11,14 @@ __declspec(dllimport) int __stdcall WideCharToMultiByte(unsigned int codePage, u
                                                        int* usedDefaultChar);
 __declspec(dllimport) void* __stdcall LocalFree(void* mem);
 }
-#endif
 
-namespace axiontela::platform {
+namespace axiontela::inline AXIONTELA_ABI_NAMESPACE::platform {
 
 void useUtf8Output() noexcept {
-#ifdef _WIN32
     (void)SetConsoleOutputCP(65001u); // CP_UTF8. 콘솔이 없으면(리디렉션) 실패해도 무해하다
-#endif
 }
 
 std::vector<std::string> utf8Arguments(int argc, char** argv) {
-#ifdef _WIN32
     int n = 0;
     if (wchar_t** wide = CommandLineToArgvW(GetCommandLineW(), &n); wide != nullptr) {
         std::vector<std::string> out;
@@ -42,7 +38,6 @@ std::vector<std::string> utf8Arguments(int argc, char** argv) {
         }
         // 개수가 다르면(런처가 바꾼 명령줄 등) argv 를 믿는다
     }
-#endif
     return {argv, argv + argc};
 }
 

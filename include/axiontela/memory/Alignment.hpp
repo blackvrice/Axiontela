@@ -5,7 +5,7 @@
 
 #include <axiontela/base/Types.hpp>
 
-namespace axiontela {
+namespace axiontela::inline AXIONTELA_ABI_NAMESPACE {
 
 [[nodiscard]] constexpr bool isPowerOfTwo(usize v) noexcept {
     return v != 0 && (v & (v - 1)) == 0;

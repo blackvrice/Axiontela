@@ -116,7 +116,22 @@ jobs:
         run: cmake --preset linux-clang -DCMAKE_CXX_COMPILER=clang++-19
       - name: clang-tidy
         run: |
-          find src -name '*.cpp' -print0 | xargs -0 -n1 -P4 clang-tidy-19 -p build/linux-clang --quiet
+          find src -name '*.cpp' -not -path '*/windows/*' -not -path '*/macos/*' -print0 | xargs -0 -n1 -P4 clang-tidy-19 -p build/linux-clang --quiet
+
+  shared:
+    # BUILD_SHARED_LIBS=ON (모듈별 .so) — 정적 패키지와 별개로 동적 빌드가 깨지지 않는지 본다
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install toolchain
+        run: sudo apt-get update -o Acquire::Retries=3 && sudo apt-get install -y --no-install-recommends -o Acquire::Retries=3 ninja-build g++-14
+      - name: Configure
+        run: cmake --preset linux-gcc -B build/linux-gcc-shared -DBUILD_SHARED_LIBS=ON -DCMAKE_CXX_COMPILER=g++-14
+      - name: Build
+        run: cmake --build build/linux-gcc-shared --config Debug
+      - name: Test
+        run: ctest --test-dir build/linux-gcc-shared -C Debug --output-on-failure
 
   release:
     if: startsWith(github.ref, 'refs/tags/v')

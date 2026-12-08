@@ -31,7 +31,7 @@
 #define AXIONTELA_PLUGIN_EXPORT extern "C" __attribute__((visibility("default")))
 #endif
 
-namespace axiontela {
+namespace axiontela::inline AXIONTELA_ABI_NAMESPACE {
 
 inline constexpr u32 kPluginAbiVersion = 1;
 inline constexpr const char* kPluginDescriptorSymbol = "axiontela_plugin_descriptor";

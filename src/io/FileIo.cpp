@@ -6,7 +6,7 @@
 #include <system_error>
 #include <thread>
 
-namespace axiontela::io {
+namespace axiontela::inline AXIONTELA_ABI_NAMESPACE::io {
 
 std::error_code renameRetrying(const std::filesystem::path& from, const std::filesystem::path& to) {
     std::error_code ec;

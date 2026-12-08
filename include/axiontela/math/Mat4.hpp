@@ -14,7 +14,7 @@
 #include <axiontela/math/Quat.hpp>
 #include <axiontela/math/Vec3.hpp>
 
-namespace axiontela {
+namespace axiontela::inline AXIONTELA_ABI_NAMESPACE {
 
 struct Mat4 {
     std::array<Vec4, 4> columns{Vec4{1.f, 0.f, 0.f, 0.f}, Vec4{0.f, 1.f, 0.f, 0.f}, Vec4{0.f, 0.f, 1.f, 0.f},

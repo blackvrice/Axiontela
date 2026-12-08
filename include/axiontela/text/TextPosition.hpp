@@ -14,7 +14,7 @@
 
 #include <axiontela/base/Types.hpp>
 
-namespace axiontela::text {
+namespace axiontela::inline AXIONTELA_ABI_NAMESPACE::text {
 
 enum class ColumnUnit : u8 { CodePoint, Utf16, Display };
 

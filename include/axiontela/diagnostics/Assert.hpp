@@ -8,6 +8,8 @@
 
 #include <source_location>
 
+#include <axiontela/base/Version.hpp>
+
 #ifndef AXIONTELA_ENABLE_ASSERTS
 #ifdef NDEBUG
 #define AXIONTELA_ENABLE_ASSERTS 0
@@ -16,7 +18,7 @@
 #endif
 #endif
 
-namespace axiontela {
+namespace axiontela::inline AXIONTELA_ABI_NAMESPACE {
 
 struct AssertInfo {
     const char* expression;

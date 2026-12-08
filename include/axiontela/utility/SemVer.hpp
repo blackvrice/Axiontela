@@ -21,7 +21,7 @@
 #include <axiontela/base/Error.hpp>
 #include <axiontela/base/Types.hpp>
 
-namespace axiontela {
+namespace axiontela::inline AXIONTELA_ABI_NAMESPACE {
 
 struct SemVer {
     u32 major = 0;

@@ -10,7 +10,7 @@ extern "C" __declspec(dllimport) unsigned long __stdcall GetEnvironmentVariableW
                                                                                   unsigned long size);
 #endif
 
-namespace axiontela::platform {
+namespace axiontela::inline AXIONTELA_ABI_NAMESPACE::platform {
 
 PlatformInfo currentPlatform() noexcept {
     PlatformInfo info;

@@ -11,7 +11,7 @@
 
 #include <axiontela/text/Utf8.hpp>
 
-namespace axiontela::utf16 {
+namespace axiontela::inline AXIONTELA_ABI_NAMESPACE::utf16 {
 
 [[nodiscard]] inline std::u16string fromUtf8(std::string_view s) {
     std::u16string out;

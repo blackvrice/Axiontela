@@ -10,7 +10,7 @@ __declspec(dllimport) long __stdcall GetThreadDescription(void* thread, wchar_t*
 __declspec(dllimport) void* __stdcall LocalFree(void* mem);
 }
 
-namespace axiontela::threading {
+namespace axiontela::inline AXIONTELA_ABI_NAMESPACE::threading {
 
 Result<void> setCurrentThreadName(std::string_view name) {
     const std::wstring wide = utf16::toWide(name);
