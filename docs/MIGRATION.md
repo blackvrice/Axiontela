@@ -1,6 +1,6 @@
 # Sandbox → Axiontela migration
 
-상태: Axiontela 쪽 준비 (Phase 1 · 4 일부) 완료, **Sandbox 쪽 변경은 아직 시작하지 않았다**.
+상태: Sandbox 통합 브랜치 `feature/axiontela-integration` (로컬 worktree `../Sandbox-axiontela`, 커밋 0ae1cf9, **아직 push 하지 않음**) 에서 단계 5 를 시작했다.
 Sandbox 저장소는 이 작업에서 읽기만 했다. 통합은 Sandbox 의 별도 브랜치 (`feature/axiontela-integration`) 에서 한다 — master 에 직접 넣지 않는다.
 
 ## 1. 이름 대응표
@@ -48,11 +48,11 @@ axiontela_dependency(
 
 | # | 단계 | 상태 |
 |---|---|---|
-| 1 | Sandbox 기능 · 테스트 기준선 확보 (Sandbox `ctest` 전체 + 골든 WorldHash 기록) | ⬜ 다음 작업 |
+| 1 | Sandbox 기능 · 테스트 기준선 확보 (Sandbox `ctest` 전체 + 골든 WorldHash 기록) | 🟡 master 를 Windows MSVC Debug 로 빌드했으나 테스트 도중 D: 디스크가 가득 차 (전체 빌드 약 9 GB) 결과가 무효 — 공간 확보 뒤 다시 |
 | 2 | 범용 기능을 Axiontela 로 추출 | ✅ Foundation 범용 부분 + CounterRng + ByteStream + Process |
 | 3 | Axiontela 독립 단위 테스트 | ✅ Sandbox 의 해당 테스트를 이전 + 신규 (Windows MSVC 통과) |
 | 4 | 기존 Sandbox 와 동작 비교 | 🟡 동결 단언 (FNV · SplitMix · LEB128) 으로 비트 동일 확인. Sandbox 안에서의 교차 실행은 ⬜ |
-| 5 | Sandbox 참조 코드 변경 | ⬜ 전략: Sandbox `foundation/*` 헤더를 **전달 헤더** 로 바꿔 (`#include <axiontela/…>` + `namespace sbx { using axiontela::…; }`) 호출부를 한 번에 바꾸지 않는다. 그 뒤 호출부를 점진적으로 옮긴다 |
+| 5 | Sandbox 참조 코드 변경 | 🟡 foundation 범용 헤더 17 개를 `SBX_USE_AXIONTELA` (기본 OFF) 로 전달 — 원래 구현은 `#else` 에 그대로. ON 에서 SandboxFoundation · Core · Network 빌드 확인. 전략: Sandbox `foundation/*` 헤더를 **전달 헤더** 로 바꿔 (`#include <axiontela/…>` + `namespace sbx { using axiontela::…; }`) 호출부를 한 번에 바꾸지 않는다. 그 뒤 호출부를 점진적으로 옮긴다 |
 | 6 | SDK 바이너리 패키지 연동 (PACKAGE 모드 기본) | ⬜ 첫 GitHub Release 필요 |
 | 7 | Sandbox 전체 테스트 | ⬜ |
 | 8 | 중복 구현 제거 (전달 헤더 · 옛 .cpp 삭제) | ⬜ 7 통과 뒤에만 |
@@ -70,3 +70,14 @@ axiontela_dependency(
 | `Error` 에 필드 추가 → 집합 초기화 `Error{c, m, ctx}` 에 `-Wmissing-field-initializers` 경고 가능 (GCC/Clang `-Wextra`) | 단계 5 에서 Sandbox 빌드 경고 확인, 필요하면 `makeError` 사용으로 바꾼다 |
 | `/utf-8` 이 Axiontela 타깃에서 소비자로 전파 | Sandbox 는 이미 UTF-8 소스 — 영향 없음 예상 |
 | GraphicsSDK · GraphicsUI 와 중복 | 이번 단계에서 바꾸지 않는다 (요구사항 13장) |
+
+## 5. 통합 브랜치 현황 (feature/axiontela-integration)
+
+| 항목 | 내용 |
+|---|---|
+| 스위치 | `-DSBX_USE_AXIONTELA=ON` (기본 OFF — 기본 빌드는 master 와 같은 코드). `SBX_AXIONTELA_MODE` 기본 SOURCE, `SBX_AXIONTELA_SOURCE_DIR` 기본 `../Axiontela` (없으면 `../CoreSDK`) |
+| 전달한 헤더 | types/{Types,Error} · assert/Assert · log/Log · hash/{Fnv1a,Sha256} · handle/Handle · version/SemVer · container/{SmallVector,FixedString} · math/Vec2 · text/{Utf8,TextPosition} · io/{FileIo,Console,AppPaths} · job/JobSystem |
+| 빌드에서 뺀 .cpp (ON 일 때만, 파일은 남김) | Error · Assert · Log · Sha256 · SemVer · TextPosition · FileIo · Console · AppPaths · JobSystem |
+| Sandbox 고유 값 유지 | `sbx::kLastErrorCode = RateLimited`, `sbx::io::userConfigDir()` (= `"sandbox"`, `SBX_CONFIG_DIR`), `sbx::ContentId` |
+| 호출부 변경 | `core/simulation/System.hpp` — ON 일 때 JobSystem 전방 선언 대신 include (using 선언은 전방 선언할 수 없다) |
+| 아직 | CounterRng · ByteStream · Process 전달, ON 에서 SandboxTests 전체 · 결정론 리플레이 (골든 WorldHash) 비교, push · PR |

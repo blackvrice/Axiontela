@@ -91,3 +91,15 @@ CI (fcb30ef): linux-clang 빌드 · 테스트 통과 — Phase 2 모듈의 첫 L
 Linux · macOS 는 이번 커밋의 CI 로 확인한다 (플랫폼 분리 · ABI 이름공간이 POSIX 에서 컴파일되는지).
 
 **남은 일**: GitHub Release (첫 태그 — 사용자 확인 뒤), 동적 바이너리 패키지 [계획].
+
+## 2026-12-09 — Phase 5 시작 (Sandbox 통합 브랜치)
+
+**무엇을**: Sandbox 저장소에 worktree `../Sandbox-axiontela` + 브랜치 `feature/axiontela-integration` (master 에서). master 체크아웃은 건드리지 않았다.
+foundation 범용 헤더 17 개를 `#if SBX_USE_AXIONTELA` 로 감싸 Axiontela 로 전달 (이름별 using 선언 — `using namespace` 는 충돌 위험).
+원래 구현은 `#else` 에 그대로 두고 옵션 기본값은 OFF. 커밋 0ae1cf9 (로컬, push 안 함).
+
+**검증**: 헤더 API 를 기계적으로 비교 (이름공간 · 매크로 정규화 뒤 diff) — 다른 곳은 Error (kLastErrorCode) · FixedString (ContentId) · Console/AppPaths (이름공간 · userConfigDir 인자) 뿐이었고 전달 헤더에서 맞췄다.
+ON 에서 SandboxFoundation · SandboxCore · SandboxNetwork 빌드 통과 (전방 선언 1 곳 수정).
+
+**막힌 것**: Sandbox 전체 빌드는 약 9 GB 가 필요한데 D: 가 가득 찼다 (테스트 실행 중 "No space left on device" → 기준선 결과 무효). 내가 만든 빌드 폴더를 지워 공간을 되돌렸다.
+전체 SandboxTests · 결정론 리플레이 비교는 공간을 확보한 뒤 (또는 다른 드라이브에 빌드 폴더를 두고) 다시 한다.
