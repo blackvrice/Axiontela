@@ -118,3 +118,10 @@ Sandbox 통합 브랜치를 `E:\axiontela-verify\sandbox-{off,on}` 에 Windows M
 - 검증: ON + PACKAGE 로 Sandbox 전체 빌드 · CTest — OFF 기준선과 테스트별 결과 같음, 패키지 lib 링크 확인. draft 라 https 대신 아카이브를 캐시에 미리 넣었다.
 - 문서: DEPENDENCIES 의 잠금 파일 예시 플랫폼 키를 실제 값 `linux-x64-gnu` 로 고쳤다 (GCC 의 CMAKE_CXX_COMPILER_ID = GNU).
 - 남은 일: 릴리스 공개 (사용자), 공개 뒤 https 다운로드 검증.
+
+## 2026-12-09 — v0.1.0 공개 · https 다운로드 검증
+
+- 릴리스 v0.1.0 공개 (draft → published). 공개 직후 asset URL 이 잠깐 404 였다가 200 (CDN 반영 지연).
+- Sandbox 통합 브랜치를 빈 캐시 (`AXIONTELA_CACHE_DIR=E:/axiontela-verify/cache-https`) 로 구성: https 다운로드 → SHA-256 확인 → 압축 풀기 → `find_package(Axiontela 0.1.0 EXACT)`.
+- 받은 패키지의 lib 로 Sandbox 전체 빌드, CTest 139/140 — OFF 기준선과 테스트별 결과 같음 (실패 1 은 환경 문제 `project_doctor`).
+- 남은 일: Linux · macOS 에서 PACKAGE 모드 소비 (Sandbox CI 에 ON 잡), ON 기본값 결정.

@@ -60,7 +60,7 @@
 | 패키지 설치 후 외부 빌드 테스트 | ✅ | tools/test_consumer.cmake (Windows) |
 | PACKAGE/SYSTEM/SOURCE 소비자 모드 · 잠금 파일 · 캐시 | ✅ | packaging/consumer (Windows, file:// URL) |
 | GitHub Actions (빌드 · 테스트 · ASan/UBSan · TSan · clang-tidy · 패키지 · 릴리스) | ✅ | c597591: 모든 잡 통과 (lint · windows-msvc · windows-msvc-asan · linux-gcc · linux-clang · macos-appleclang · ASan · TSan · clang-tidy · shared), 패키지 3 종 생성 |
-| GitHub Releases 배포 | 🟡 | v0.1.0 draft release 생성 (태그 CI 전 잡 통과, 패키지 3 종 + Windows 심볼, 체크섬 확인). 공개 (publish) 는 저장소 소유자가 한다 |
+| GitHub Releases 배포 | ✅ | v0.1.0 공개 (https://github.com/blackvrice/Axiontela/releases/tag/v0.1.0) — 패키지 3 종 + Windows 심볼, 체크섬 확인, Sandbox 가 https 로 받아 빌드 · 테스트 |
 | 동적 라이브러리 (`BUILD_SHARED_LIBS=ON`, Windows 는 WINDOWS_EXPORT_ALL_SYMBOLS) | 🟡 | 빌드 · 테스트: Windows MSVC Debug 19/19 (로컬), Linux GCC 는 CI `shared` 잡. 동적 바이너리 패키지 ⬜ |
 | inline namespace ABI 태그 (`axiontela::abi_v0_1`, 모든 컴파일러) | ✅ | `cmake/Version.hpp.in`, `test_version` 의 static_assert. MSVC 는 detect_mismatch 도 유지 |
 

@@ -53,7 +53,7 @@ axiontela_dependency(
 | 3 | Axiontela 독립 단위 테스트 | ✅ Sandbox 의 해당 테스트를 이전 + 신규 (Windows MSVC 통과) |
 | 4 | 기존 Sandbox 와 동작 비교 | ✅ foundation 범위: OFF 와 ON 의 CTest 결과가 테스트별로 같다 (결정론 골든 · 리플레이 포함). CounterRng · ByteStream 은 동결 단언으로만 ⬜ |
 | 5 | Sandbox 참조 코드 변경 | 🟡 foundation 범용 헤더 17 개 전달 완료 (기본 OFF, 원래 구현은 `#else`). CounterRng · ByteStream · Process 는 ⬜. 전략: Sandbox `foundation/*` 헤더를 **전달 헤더** 로 바꿔 (`#include <axiontela/…>` + `namespace sbx { using axiontela::…; }`) 호출부를 한 번에 바꾸지 않는다. 그 뒤 호출부를 점진적으로 옮긴다 |
-| 6 | SDK 바이너리 패키지 연동 (PACKAGE 모드 기본) | ✅ Sandbox `axiontela.lock.json` = v0.1.0 (3 플랫폼), `SBX_AXIONTELA_MODE` 기본 PACKAGE (커밋 1157d83). ON + PACKAGE Windows MSVC Debug CTest = OFF 기준선. https 다운로드는 릴리스 공개 뒤 |
+| 6 | SDK 바이너리 패키지 연동 (PACKAGE 모드 기본) | ✅ Sandbox `axiontela.lock.json` = v0.1.0 (3 플랫폼), `SBX_AXIONTELA_MODE` 기본 PACKAGE (커밋 1157d83). ON + PACKAGE Windows MSVC Debug CTest = OFF 기준선. 공개 릴리스를 빈 캐시에서 https 로 받아 같은 결과 확인 |
 | 7 | Sandbox 전체 테스트 | 🟡 ON 구성 Windows MSVC Debug 139/140 (OFF 와 같음). Release · CI · Linux ⬜ |
 | 8 | 중복 구현 제거 (전달 헤더 · 옛 .cpp 삭제) | ⬜ 7 통과 뒤에만 |
 | 9 | 성능 회귀 검사 (sbx_bench + Axiontela benchmarks) | ⬜ |

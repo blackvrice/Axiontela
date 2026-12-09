@@ -95,6 +95,6 @@ CPack (`cpack --config build/<preset>/CPackConfig.cmake`) 도 동작하지만 ma
 | SYSTEM | Windows MSVC 에서 실행 검증 |
 | SOURCE | Windows MSVC 에서 실행 검증 |
 | v0.1.0 릴리스 패키지 (체크섬 · 압축 풀기 · find_package EXACT · 링크) | Windows MSVC 에서 Sandbox 전체 빌드 · 테스트로 실행 검증 (아카이브를 캐시에 미리 둠) |
-| https 다운로드 (GitHub Releases) | [계획] — 릴리스가 draft 라 아직 받을 수 없다. 공개 뒤 깨끗한 캐시로 검증 |
+| https 다운로드 (GitHub Releases) | Windows MSVC 에서 실행 검증 — 빈 캐시에서 v0.1.0 을 받아 체크섬 · 압축 풀기 · find_package EXACT, Sandbox 전체 빌드 · CTest (OFF 기준선과 같음) |
 | 잠금 파일 갱신 도구 (`update` 명령) | [계획] — 지금은 손으로 고친다 |
 | 여러 SDK 간 버전 해결 (GraphicsSDK → Axiontela) | [계획] |
