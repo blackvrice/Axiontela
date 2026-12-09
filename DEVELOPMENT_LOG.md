@@ -125,3 +125,8 @@ Sandbox 통합 브랜치를 `E:\axiontela-verify\sandbox-{off,on}` 에 Windows M
 - Sandbox 통합 브랜치를 빈 캐시 (`AXIONTELA_CACHE_DIR=E:/axiontela-verify/cache-https`) 로 구성: https 다운로드 → SHA-256 확인 → 압축 풀기 → `find_package(Axiontela 0.1.0 EXACT)`.
 - 받은 패키지의 lib 로 Sandbox 전체 빌드, CTest 139/140 — OFF 기준선과 테스트별 결과 같음 (실패 1 은 환경 문제 `project_doctor`).
 - 남은 일: Linux · macOS 에서 PACKAGE 모드 소비 (Sandbox CI 에 ON 잡), ON 기본값 결정.
+
+## 2026-12-09 — Sandbox master 병합
+
+- PR blackvrice/Sandbox#4 (`feature/axiontela-integration` → master): Sandbox CI windows-msvc (Debug · RelWithDebInfo 빌드 · 테스트) · server-only 통과 (Linux · macOS 잡은 Sandbox 정책상 꺼져 있다) → merge commit c888949.
+- `SBX_USE_AXIONTELA` 기본 OFF 이므로 master 의 기본 빌드 동작은 바뀌지 않는다. ON 으로 쓰면 v0.1.0 바이너리 패키지를 받아 쓴다.

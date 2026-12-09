@@ -1,6 +1,6 @@
 # Sandbox → Axiontela migration
 
-상태: Sandbox 통합 브랜치 `feature/axiontela-integration` (로컬 worktree `../Sandbox-axiontela`, 커밋 0ae1cf9 · e1ab520, origin 에 push 함 — master 에는 병합하지 않았다) 에서 foundation 전달을 끝내고 검증했다.
+상태: Sandbox 통합 브랜치 `feature/axiontela-integration` 에서 foundation 전달을 끝내고 검증한 뒤, Sandbox CI (windows-msvc · server-only) 통과를 확인하고 PR blackvrice/Sandbox#4 로 master 에 병합했다 (c888949). `SBX_USE_AXIONTELA` 는 기본 OFF — master 기본 빌드는 옛 구현을 쓴다.
 Sandbox 저장소는 이 작업에서 읽기만 했다. 통합은 Sandbox 의 별도 브랜치 (`feature/axiontela-integration`) 에서 한다 — master 에 직접 넣지 않는다.
 
 ## 1. 이름 대응표
@@ -81,4 +81,4 @@ axiontela_dependency(
 | Sandbox 고유 값 유지 | `sbx::kLastErrorCode = RateLimited`, `sbx::io::userConfigDir()` (= `"sandbox"`, `SBX_CONFIG_DIR`), `sbx::ContentId` |
 | 호출부 변경 | `core/simulation/System.hpp` — ON 일 때 JobSystem 전방 선언 대신 include (using 선언은 전방 선언할 수 없다) |
 | 검증 | Windows MSVC Debug (빌드 폴더 E:): OFF · ON 모두 CTest 139/140, 테스트별 결과 동일, `det_*` 골든 · 리플레이 통과, 경고 수 동일 |
-| 아직 | CounterRng · ByteStream · Process 전달, Sandbox CI 의 ON 잡 · Release · sbx_bench 비교, PR · master 병합 (사용자 확인 뒤) |
+| 아직 | CounterRng · ByteStream · Process 전달, Sandbox CI 의 ON 잡 · Release · sbx_bench 비교 |
