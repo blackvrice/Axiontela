@@ -173,3 +173,24 @@ Sandbox 통합 브랜치를 `E:\axiontela-verify\sandbox-{off,on}` 에 Windows M
 
 **남은 일**
 - 다음 버전: **v0.3.0 — Threading & Task System** (`docs/roadmap/VERSION_ROADMAP.md`).
+
+## 2026-12-15 — v0.3.0 Threading & Task System
+
+**무엇을**
+- 브랜치 `dev/v0.3.0` (`dev/v0.2.0` 기반), 프로젝트 버전 `0.3.0` (`abi_v0_3`).
+- Threading 확장: CPU Affinity(`SetThreadAffinityMask`/`pthread_setaffinity_np`, macOS `Unsupported`), Thread Priority, `currentThreadId()`, `SpinLock` 하이브리드 백오프(`atomic::wait`), `AtomicEvent`, `MpscQueue` · `MpmcQueue` · `BoundedQueue`.
+- Task 확장: `JobSystem` Work Stealing + `TaskPriority` + `ExecutionMode::Deterministic` + `shutdown()` + 중첩 `JobGroup::wait()` work-helping(테스트에서 스레드 풀 기아 데드락을 검출·해결), `parallelReduce`/`parallelTransform`, `TaskHandle<T>`/Continuation/Timeout/Cancellation, `TaskGraph` DAG.
+- 단위/동시성 테스트 `test_threading_v3.cpp` · `test_task_v3.cpp` 및 `MpmcQueue` 벤치마크 추가.
+
+**검증 (Windows 11 x64, MSVC 19.44.35228, Ninja Multi-Config)**
+- `windows-msvc` Debug · Release: 빌드 경고 0 (`/W4 /WX`), ctest 19/19 통과 (ModuleDependencies 포함).
+- `windows-msvc-asan` Debug: 빌드 경고 0, ctest 19/19 통과.
+- `BUILD_SHARED_LIBS=ON` Debug: 빌드 경고 0, ctest 19/19 통과.
+- 벤치마크 5회 반복 측정 (`docs/performance/BENCHMARK_RESULTS.md`): `MpmcQueue<u64> tryPush+tryPop` 12.71 ns/op.
+- 바이너리 패키지 `Axiontela-0.3.0-windows-x64-msvc.zip` (7.95 MiB, 26 libs) + 심볼 아카이브 (5.33 MiB) 생성, 체크섬 검증 및 `tools/test_consumer.cmake` 외부 소비자 Debug · Release 빌드 · 실행 통과.
+
+**검증하지 못한 것**
+- Linux (GCC/Clang, ASan+UBSan, TSan) · macOS (Apple Clang) 실기/CI 실행 (`src/threading/posix/ThreadName.cpp` 확장 포함, 원격 push 전).
+
+**남은 일**
+- 다음 버전: **v0.4.0 — IO & Platform** (`docs/roadmap/VERSION_ROADMAP.md`).

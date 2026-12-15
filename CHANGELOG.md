@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.3.0] — 2026-12-15
+
+### Added
+- **Threading**:
+  - `threading/Thread.hpp`: `ThreadPriority`, `setCurrentThreadAffinity(u64)` (Windows · Linux 지원, macOS `Unsupported`), `setCurrentThreadPriority(ThreadPriority)`, `currentThreadId()`.
+  - `threading/SpinLock.hpp`: `SpinLock` 3단계 백오프(`cpuRelax` → `yield` → C++20 `atomic::wait`) 및 `AtomicEvent` 추가.
+  - `threading/SpscQueue.hpp`: `tryEmplace`, `fullApprox`.
+  - `threading/ConcurrentQueue.hpp`: `MpscQueue<T>` (lock-free), `MpmcQueue<T>` (Vyukov bounded lock-free), `BoundedQueue<T>` (블로킹 · 타임아웃 · `close()`).
+- **Task**:
+  - `task/JobSystem.hpp`: `TaskPriority`, `ExecutionMode::Deterministic`, `submitDetached`, `shutdown()`, `isShuttingDown()`, 워커별 로컬 큐 기반 Work Stealing 및 중첩 `JobGroup::wait()` work-helping(기아 데드락 방지).
+  - `task/JobSystem.hpp`: `parallelReduce` (청크 순서 결정론 결합), `parallelTransform`.
+  - `task/TaskScheduler.hpp`: `CancellationSource`/`CancellationToken`, `TaskHandle<T>` (`wait`, `waitFor`, `get`, `.then()` Continuation), `scheduleTask`, `TaskGraph` (DAG 의존성 그래프 · Kahn 순환 검출 · 병렬/결정론 실행).
+
+### Changed
+- **ABI**: Minor 버전 상승에 따라 ABI 태그가 `abi_v0_2` → `abi_v0_3` (`AXIONTELA_ABI_TAG = "0.3"`)로 갱신됨. 동결 요소 호환성 100% 유지.
+
 ## [0.2.0] — 2026-12-15
 
 ### Added

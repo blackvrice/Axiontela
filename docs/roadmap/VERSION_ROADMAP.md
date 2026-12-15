@@ -38,9 +38,10 @@ Axiontela는 특정 게임 엔진이나 애플리케이션에 종속되지 않�
 - **Collections**: `StaticVector`, `FlatMap`, `FlatSet`, `SlotMap`(`Handle<Tag>` 세대 핸들 연동), `StableVector`, `DynamicBitSet`, `FreeList`, `IntrusiveList`, `FixedString` 개선(`append`/`clear`/`startsWith`/`endsWith`/`c_str`/`<=>`/`std::hash`), `SparseSet::shrinkToFit`
 - 복사/이동/수명/정렬/할당 실패/예외 안전성 검증 완료 (Windows MSVC Debug/Release/ASan/Shared 19/19, 패키지 · 소비자 검증 통과)
 
-### v0.3.0 — Threading & Task System (⬜ 미착수)
-- **Threading**: CPU Affinity, Thread Priority, TLS 활용, CPU Topology 연동, SpinLock 개선, SPSC 개선, MPSC/MPMC/Bounded Concurrent Queue, Atomic Wait/Notify
-- **Task**: Thread Pool 개선, Work Stealing, Task Scheduler, Task Handle/Dependency Graph/Continuation/Group/Priority/Cancellation/Timeout, Parallel For/Reduce/Transform, Coroutine 검토, 결정론적 실행 모드, Graceful Shutdown
+### v0.3.0 — Threading & Task System (✅ 완료 — 2026-12-15)
+- **Threading**: CPU Affinity(`setCurrentThreadAffinity`), Thread Priority(`setCurrentThreadPriority`), `currentThreadId()`, `SpinLock` 하이브리드 백오프(`cpuRelax`/`yield`/`atomic::wait`), `AtomicEvent`, `SpscQueue` 개선, `MpscQueue`(lock-free), `MpmcQueue`(Vyukov lock-free 링), `BoundedQueue`(블로킹·타임아웃·`close()`)
+- **Task**: `JobSystem` Work Stealing + `TaskPriority` + `ExecutionMode::Deterministic` + `shutdown()` 우아한 종료 + 워커 중첩 `JobGroup::wait()` work-helping, `parallelReduce` · `parallelTransform`, `TaskHandle<T>` / `scheduleTask` / `.then()` Continuation / `waitFor` 타임아웃, `CancellationSource`/`CancellationToken`, `TaskGraph` DAG(순환 검출 · 병렬/결정론 실행)
+- Windows MSVC Debug/Release/ASan/Shared 19/19, 패키지 · 소비자 검증 완료 (코루틴 연동은 상위 비동기 요구에 따라 v0.13 전 검토)
 
 ### v0.4.0 — IO & Platform (⬜ 미착수)
 - **IO**: File Reader/Writer, Buffered/Binary/Text/Memory Stream, Memory Mapped File, File/Directory Watcher, Directory Enumeration, Temporary File/Directory, Atomic File Replacement 개선, 대용량 파일, 비동기 파일 작업, 접근 권한/오류 처리

@@ -1,4 +1,4 @@
-# Axiontela API (0.2)
+# Axiontela API (0.3)
 
 모듈별 절. 필요한 모듈만 읽는다. 각 헤더의 머리말 주석이 세부 계약의 정본이다.
 표기: **TS** = 스레드 안전성, **Err** = 오류 처리, **Perf** = 성능 특성.
@@ -208,8 +208,9 @@ axiontela::threading::SpscQueue<Msg, 1024> q;  q.tryPush(m);  while (auto x = q.
 ```
 
 - 표준에 있는 것 (`std::thread` · `std::mutex` · `std::atomic` · `std::jthread`) 은 그대로 쓴다. 여기에는 표준에 없는 것만 둔다.
-- 스레드 이름: Windows `SetThreadDescription` (UTF-16), Linux `pthread_setname_np` (15 바이트), macOS (63 바이트, 현재 스레드만). UTF-8 경계에서 자른다.
-- **Err**: 운영체제 실패 → `makeSystemError`. **TS**: 함수는 재진입 가능. `SpscQueue` 는 생산자 하나 · 소비자 하나.
+- 스레드 제어: `setCurrentThreadName` / `currentThreadName`, `setCurrentThreadAffinity(u64 mask)` (Windows · Linux 지원, macOS `ErrorCode::Unsupported`), `setCurrentThreadPriority(ThreadPriority)`, `currentThreadId()`, `hardwareThreads()`, `cpuRelax()`.
+- 동기화 · 큐: `SpinLock` (스핀/yield/`atomic::wait` 백오프), `AtomicEvent` (C++20 `atomic::wait`/`notify_all`), `SpscQueue<T, N>`, `MpscQueue<T>` (lock-free), `MpmcQueue<T>` (Vyukov lock-free 링), `BoundedQueue<T>` (블로킹 · 타임아웃 · `close()`).
+- **Err**: 운영체제 실패 → `makeSystemError`, 미지원 플랫폼 → `ErrorCode::Unsupported`. **TS**: 각 큐 계약에 명시된 동시 접근 안전.
 - 구현 상태: Windows (로컬 + CI), Linux · macOS (CI) 실행 검증 완료 (ROADMAP 플랫폼 표).
 
 ## Event — `Axiontela::Event`
@@ -251,9 +252,11 @@ group.wait();
 axiontela::parallelFor(&jobs, count, 256, [&](axiontela::usize b, axiontela::usize e) { /* [b, e) 만 쓴다 */ });
 ```
 
-- 결정론 계약: Job 은 자기 결과 칸에만 쓰고, 결과는 `wait()` 뒤 제출 순서로 읽는다 → Worker 수와 무관한 결과.
-- **TS**: `submit` 은 여러 스레드에서 호출 가능. `JobGroup` 은 진행 중에 파괴하지 않는다 (단언). Job 안에서 예외 금지.
-- **Perf**: 전역 큐 하나 + mutex/condvar (work-stealing 아님). 작은 Job 이 아주 많으면 `parallelFor` 의 조각 크기를 키운다.
+- 결정론 계약: Job 은 자기 결과 칸에만 쓰고, 결과는 `wait()` 뒤 제출 순서로 읽는다 → Worker 수와 무관한 결과. `ExecutionMode::Deterministic` 은 워커를 만들지 않고 호출 스레드에서 결정론적 순서로 즉시 실행한다.
+- 스케줄링: 워커별 로컬 큐 + Work Stealing + `TaskPriority::{High, Normal, Low}` + `shutdown()` 우아한 종료. 워커 내부 중첩 `JobGroup::wait()` 는 work-helping 으로 스레드 풀 기아 데드락을 방지한다.
+- 병렬 알고리즘: `parallelFor`, `parallelReduce` (청크 순서 결합), `parallelTransform`.
+- 비동기 · DAG (`task/TaskScheduler.hpp`): `scheduleTask` → `TaskHandle<T>` (`wait`, `waitFor`, `get` → `Result<T>`, `.then()` Continuation), `CancellationSource`/`CancellationToken`, `TaskGraph` (DAG 의존성 · 순환 검출 `validate()` · `run()`).
+- **TS**: `submit`/`submitDetached`/`scheduleTask`/`TaskHandle`/`CancellationSource` 멀티스레드 안전. `JobGroup` 은 진행 중에 파괴하지 않는다 (단언). Job 안에서 예외 금지.
 ## System — `Axiontela::System`
 
 ```cpp

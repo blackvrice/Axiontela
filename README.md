@@ -5,7 +5,7 @@ Sandbox 의 범용 Foundation 코드를 추출해 시작했지만 Sandbox 에 �
 
 | 모듈 | 내용 |
 |---|---|
-| Base | 정수 별칭 · `Result<T>`/`Error` · OS 오류 변환 · `Handle` · 버전 (`abi_v0_2`) |
+| Base | 정수 별칭 · `Result<T>`/`Error` · OS 오류 변환 · `Handle` · 버전 (`abi_v0_3`) |
 | Diagnostics | `AXIONTELA_ASSERT` · `AXIONTELA_VERIFY` · 로그 (`recentLines`) |
 | Utility | FNV-1a (동결) · SHA-256 · SemVer · UUID (v4) |
 | Text | UTF-8 · UTF-16 · 텍스트 위치 (`TextPosition`) |
@@ -17,17 +17,17 @@ Sandbox 의 범용 Foundation 코드를 추출해 시작했지만 Sandbox 에 �
 | IO | 파일 읽기 · 원자적 쓰기 · 디렉터리 교체 |
 | Platform | 플랫폼 정보 · 환경 변수 · 경로 · 콘솔 · 프로세스 |
 | Memory | Alignment · Arena/ArenaResource · Linear/Stack/Scratch · Pool/ObjectPool · FreeList · Slab/SlabResource · PageAllocator · Tracking/Tagging/Budget (`std::pmr`) |
-| Threading | 스레드 이름 · SpinLock · SpscQueue |
+| Threading | 스레드 이름 · CPU Affinity · 우선순위 · Thread ID · SpinLock/AtomicEvent · SPSC/MPSC/MPMC/BoundedQueue |
 | Event | Signal · ScopedConnection · EventQueue |
 | Profiling | CPU 구간 측정 · Chrome Trace JSON 내보내기 |
-| Task | JobSystem · JobGroup · parallelFor |
+| Task | Work-Stealing JobSystem · Priority · Deterministic 모드 · parallelFor/Reduce/Transform · TaskHandle/Continuation/Cancel · TaskGraph (DAG) |
 | System | CPU · 물리 메모리 · 프로세스 메모리 정보 |
 | Plugin | DynamicLibrary · PluginDescriptor · loadPlugin |
 
 버전별 개발 로드맵(v0.1.1 → v1.0.0)과 상태: [docs/roadmap/VERSION_ROADMAP.md](docs/roadmap/VERSION_ROADMAP.md) · [docs/roadmap/ROADMAP.md](docs/roadmap/ROADMAP.md).
 
 ```cmake
-find_package(Axiontela 0.2 CONFIG REQUIRED)
+find_package(Axiontela 0.3 CONFIG REQUIRED)
 target_link_libraries(app PRIVATE Axiontela::IO Axiontela::Task)   # 또는 Axiontela::Core
 ```
 

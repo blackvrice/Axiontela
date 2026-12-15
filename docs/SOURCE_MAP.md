@@ -17,10 +17,10 @@
 | IO | `io/FileIo.hpp` | `src/io/FileIo.cpp` | `test_file_io` | Base | — (std::filesystem) |
 | Platform | `platform/PlatformInfo.hpp` `platform/AppPaths.hpp` `platform/Console.hpp` `platform/Process.hpp` | `src/platform/PlatformInfo.cpp` (공용) | `test_platform` | Base, Text | `src/platform/{windows,posix}/{Process,Console,AppPaths}.cpp` (macOS 차이는 posix 안의 `#if __APPLE__`) |
 | Memory | `memory/Alignment.hpp` `memory/Arena.hpp` `memory/LinearAllocator.hpp` `memory/Pool.hpp` `memory/FreeListAllocator.hpp` `memory/SlabAllocator.hpp` `memory/PageAllocator.hpp` `memory/TrackingResource.hpp` | `src/memory/Memory.cpp` `FreeListAllocator.cpp` `SlabAllocator.cpp` | `test_memory` `test_memory_v2` | Base, Diagnostics | `src/memory/{windows,posix}/PageAllocator.cpp` |
-| Threading | `threading/Thread.hpp` `threading/SpinLock.hpp` `threading/SpscQueue.hpp` | `src/threading/Thread.cpp` | `test_threading` | Base, Text | `src/threading/windows/ThreadName.cpp` · `src/threading/posix/ThreadName.cpp` |
+| Threading | `threading/Thread.hpp` `threading/SpinLock.hpp` `threading/SpscQueue.hpp` `threading/ConcurrentQueue.hpp` | `src/threading/Thread.cpp` | `test_threading` `test_threading_v3` | Base, Text | `src/threading/windows/ThreadName.cpp` · `src/threading/posix/ThreadName.cpp` |
 | Event | `event/Signal.hpp` `event/EventQueue.hpp` | (헤더 전용) | `test_event` | Base | — |
 | Profiling | `profiling/Profiler.hpp` | `src/profiling/Profiler.cpp` | `test_profiling` | Base | — |
-| Task | `task/JobSystem.hpp` | `src/task/JobSystem.cpp` | `test_job_system` | Base, Diagnostics | — (std::thread) |
+| Task | `task/JobSystem.hpp` `task/TaskScheduler.hpp` | `src/task/JobSystem.cpp` | `test_job_system` `test_task_v3` | Base, Diagnostics | — (std::thread) |
 | System | `system/SystemInfo.hpp` | `src/system/CpuId.hpp` (x86 CPUID) | `test_system` | Base | `src/system/{windows,linux,macos}/SystemInfo.cpp` |
 | Plugin | `plugin/DynamicLibrary.hpp` `plugin/Plugin.hpp` | `src/plugin/Plugin.cpp` | `test_plugin` + `tests/plugin/test_plugin_module.cpp` (MODULE 라이브러리) | Base | `src/plugin/{windows,posix}/DynamicLibrary.cpp` |
 
