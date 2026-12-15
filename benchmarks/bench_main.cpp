@@ -6,8 +6,11 @@
 #include <string>
 #include <vector>
 
+#include <axiontela/collections/FlatMap.hpp>
+#include <axiontela/collections/SlotMap.hpp>
 #include <axiontela/collections/SmallVector.hpp>
 #include <axiontela/diagnostics/Log.hpp>
+#include <axiontela/memory/SlabAllocator.hpp>
 #include <axiontela/random/CounterRng.hpp>
 #include <axiontela/serialization/ByteStream.hpp>
 #include <axiontela/task/JobSystem.hpp>
@@ -93,6 +96,40 @@ int main(int argc, char** argv) {
             }
             group.wait();
             g_sink = g_sink + count.load();
+        });
+    }
+    {
+        SlabAllocator slab(256);
+        bench("SlabAllocator 64B alloc+free", 5'000'000 * scale, [&](u64 n) {
+            for (u64 i = 0; i < n; ++i) {
+                void* p = slab.allocate(64, 16);
+                g_sink = g_sink + reinterpret_cast<usize>(p);
+                slab.deallocate(p, 64, 16);
+            }
+        });
+    }
+    {
+        FlatMap<u32, u32> fm;
+        for (u32 k = 0; k < 64; ++k) {
+            fm.insertOrAssign(k * 3, k);
+        }
+        bench("FlatMap<u32,u32> find (64 items)", 10'000'000 * scale, [&](u64 n) {
+            for (u64 i = 0; i < n; ++i) {
+                const u32* p = fm.find(static_cast<u32>((i & 63u) * 3u));
+                g_sink = g_sink + (p != nullptr ? *p : 0u);
+            }
+        });
+    }
+    {
+        SlotMap<u64> sm;
+        sm.reserve(64);
+        bench("SlotMap<u64> emplace+find+erase", 5'000'000 * scale, [&](u64 n) {
+            for (u64 i = 0; i < n; ++i) {
+                const auto h = sm.emplace(i);
+                const u64* p = sm.find(h);
+                g_sink = g_sink + (p != nullptr ? *p : 0u);
+                sm.erase(h);
+            }
         });
     }
     return 0;
