@@ -130,3 +130,25 @@ Sandbox 통합 브랜치를 `E:\axiontela-verify\sandbox-{off,on}` 에 Windows M
 
 - PR blackvrice/Sandbox#4 (`feature/axiontela-integration` → master): Sandbox CI windows-msvc (Debug · RelWithDebInfo 빌드 · 테스트) · server-only 통과 (Linux · macOS 잡은 Sandbox 정책상 꺼져 있다) → merge commit c888949.
 - `SBX_USE_AXIONTELA` 기본 OFF 이므로 master 의 기본 빌드 동작은 바뀌지 않는다. ON 으로 쓰면 v0.1.0 바이너리 패키지를 받아 쓴다.
+
+## 2026-12-15 — v0.1.1 Foundation Stabilization
+
+**무엇을**
+- v0.1.0 → v1.0.0 통합 버전 로드맵 작성 (`docs/roadmap/VERSION_ROADMAP.md`), 브랜치 `dev/v0.1.1` 생성.
+- 18개 기존 모듈 전수 감사 및 ABI(`abi_v0_1`) · 동결 요소 호환을 유지하며 경계 조건 · 정수 오버플로 · UB · 메모리/핸들 누수 · 경쟁 상태 버그 일괄 수정 (`CHANGELOG.md` 참조).
+- 14개 단위 테스트 파일에 회귀 테스트 케이스 보강.
+- `README.md`, `docs/API.md`의 구식 설명을 실제 18개 모듈 · CI 검증 현황 · 동적 라이브러리 지원에 맞게 일치화.
+- Release 벤치마크 5회 반복 측정 기준선 확립 (`docs/performance/BENCHMARK_RESULTS.md`).
+
+**검증 (Windows 11 x64, MSVC 19.44.35228, Ninja Multi-Config)**
+- `windows-msvc` Debug · Release: 빌드 경고 0 (`/W4 /WX`), ctest 19/19 통과 (ModuleDependencies 포함).
+- `windows-msvc-asan` Debug: 빌드 경고 0, ctest 19/19 통과.
+- `BUILD_SHARED_LIBS=ON` (`build/windows-msvc-shared`) Debug: 빌드 경고 0, ctest 19/19 통과.
+- 바이너리 패키지 `Axiontela-0.1.1-windows-x64-msvc.zip` (7.29 MiB, 26 libs) + 심볼 아카이브 (4.62 MiB) 생성, 82개 파일 체크섬 검증 및 `tools/test_consumer.cmake` 외부 소비자 Debug · Release 빌드 · 실행 통과.
+
+**검증하지 못한 것**
+- Linux (GCC/Clang, ASan+UBSan, TSan) · macOS (Apple Clang) 실기/CI 실행 (원격 push 전이므로 CI 미실행).
+
+**남은 일**
+- v0.1.1 커밋 검토 및 사용자 승인 후 push / 릴리스 준비.
+- 다음 버전: **v0.2.0 — Memory & Collections** (`docs/roadmap/VERSION_ROADMAP.md`).

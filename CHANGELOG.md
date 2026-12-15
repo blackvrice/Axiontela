@@ -1,5 +1,30 @@
 # Changelog
 
+## [0.1.1] — 2026-12-15
+
+### Fixed
+- **Utility**: `Uuid::parse`가 잘못된 위치의 하이픈을 건너뛰며 발생하던 경계 초과 읽기(OOB Read) 및 비정상 UUID 수락 버그 수정; `Uuid::generateV4` `random_device` 실패 시 폴백 시드 적용; `Sha256::update` 빈 입력 `memcpy(..., nullptr, 0)` UB 수정; `parseVersionRange("*")`가 `0.0.0-alpha`를 포함하도록 수정 및 최대값(`>=4294967295`) 불필요 오버플로 제거.
+- **Text**: `utf8::decodeNext` 빈 문자열/끝 위치 OOB Read 방어; Windows `utf16::fromWide` `reinterpret_cast` 엄격 별칭(Strict Aliasing) 위반 제거.
+- **Time**: `FixedTimestep` `step <= 0` 0 나누기(UB/SIGFPE) 및 누적기 오버플로 방어; `FramePacer` 음수 `target`/`spinThreshold` 클램프 및 단일 시각 기준 초기화.
+- **Math**: `smoothstep` `edge0 == edge1` NaN 방어; `normalize(Vec3/Quat)` Inf/NaN 입력 방어; `Mat4::inverse` 비유한(NaN/Inf) 원소 검출.
+- **Serialization**: `ByteReader::fixed32`/`fixed64` 잘린 버퍼 오류 시 0 반환 계약 준수(동결 인코딩 불변); `BitWriter` 소멸자 예외 차단 및 `BitWriter`/`BitReader` 오류 후 쓰기·정렬 무시.
+- **Collections**: `SmallVector` 빈 버퍼 `std::launder` UB 제거·할당 크기 오버플로 검사·생성자/재할당 예외 안전성 수정; `FixedString::assign` 자기 버퍼 참조(aliasing) 파괴 수정 및 `from()` 넘침 단언 일치화; `RingBuffer` 빈 슬롯 `std::launder` UB 제거·`emplaceOverwrite` 자기 참조 UAF 방지·`Iterator::operator==` 소유자 비교 추가; `SparseSet` `emplace`/`erase` 예외 시 불변식 롤백.
+- **IO**: `writeFileAtomic` rename 오류 코드가 임시 파일 삭제에 의해 덮어씌워지던 버그 수정; `replaceDirectory` 후행 경로 구분자 정규화 및 `exists` 오류 검사; 공개 IO 함수 예외 유출 차단.
+- **Memory**: `Arena::allocateArray`/`allocate` 정수 오버플로 검사 및 OOM 시 블록 커서 보존; `Arena::rewind` 마커 범위 검증 강화; `ObjectPool::create` 생성자 예외 시 블록 반납; `Pool::grow` 청크 크기 오버플로 검사; `TrackingResource::do_deallocate` 카운터 감소 순서 조정.
+- **Event**: `Signal::emit` 도중 `Signal` 파괴 시 UAF 방지(로컬 `shared_ptr` 유지), moved-from 및 빈 슬롯 방어, `emitDepth` RAII 가드; `EventQueue` CV/참조 한정 이벤트 타입 `static_cast` UB 수정.
+- **Diagnostics**: `log::setSink` 이전 싱크 소멸을 락 밖으로 분리(재진입 데드락 방지); 정적 소멸 순서(SDOF) UAF 방지; `recentLinesForCrash` 락 미획득 시 데이터 레이스 제거.
+- **Platform**: Windows `AssignProcessToJobObject` 실패 시 빈 Job 정리(`terminate()` 무력화 버그 수정); Windows/POSIX `runProcess` `maxOutputBytes` 초과 버그 수정; POSIX `read`/`waitpid` `EINTR` 재시도 및 파이프 `FD_CLOEXEC`; Windows `spawnDetached` 재시도 명령줄 버퍼 보존; Windows `environmentVariable` TOCTOU 재시도 루프; Windows `userConfigDir` UTF-16 환경 변수 읽기 적용; `utf8Arguments` `argc <= 0`/`argv == nullptr` 방어; `ChildProcess` 널 가드.
+- **Threading**: Windows `currentThreadName` `LocalFree` RAII 가드 적용.
+- **Profiling**: `record(nullptr, ...)` 널 역참조 크래시 방어; SIOF/SDOF 방지; 스레드 버퍼별 동기화 추가 및 `clear()` 시 종료된 스레드 버퍼 정리(메모리 누적 방지).
+- **Task**: `parallelFor` `minPerChunk == 0` 0 나누기 및 정수 오버플로 수정, 예외 시 `group.wait()` RAII 가드; `JobSystem::submit` OOM 시 `m_pending` 누수(데드락) 방지; 생성자 스레드 생성 실패 시 정리.
+- **System**: macOS `memoryInfo` `mach_host_self()` 포트 누수 수정; Windows `readTopology` 버퍼 경계 및 `Size == 0` 검사; Linux `/proc/cpuinfo` 블록 간 `physicalId` 초기화.
+- **Plugin**: `DynamicLibrary::symbol(nullptr)` / 빈 이름 크래시 수정; Windows `open()` `/` 포함 절대 경로 정규화(`make_preferred()`); POSIX `open()` 빈 경로·`exists` 오류 처리 및 `dlerror()` 직렬화; `close()` 시 `m_path` 정리.
+
+### Changed
+- `README.md`와 `docs/API.md`의 모듈 목록 · 플랫폼 검증 현황 · 동적 라이브러리 지원 설명을 실제 구현과 일치화.
+- 통합 버전 로드맵(`docs/roadmap/VERSION_ROADMAP.md`) 및 Release 5회 반복 벤치마크 기준선(`docs/performance/BENCHMARK_RESULTS.md`) 추가.
+- ABI 태그(`abi_v0_1`) 및 동결 요소(FNV-1a · CounterRng · ByteStream 인코딩 · ErrorCode 기존 값) 100% 호환 유지.
+
 ## [0.1.0] — 2026-12-09
 
 ### Added

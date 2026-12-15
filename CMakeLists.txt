@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.28)
-project(Axiontela VERSION 0.1.0 DESCRIPTION "Cross-platform C++23 foundation SDK" LANGUAGES CXX)
+project(Axiontela VERSION 0.1.1 DESCRIPTION "Cross-platform C++23 foundation SDK" LANGUAGES CXX)
 
 # Axiontela — 독립 C++23 기반 라이브러리. docs/ARCHITECTURE.md
 # 모듈 그래프: cmake/AxiontelaModuleGraph.cmake (단일 진실원)
