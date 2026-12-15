@@ -15,6 +15,7 @@
 #include <axiontela/serialization/ByteStream.hpp>
 #include <axiontela/task/JobSystem.hpp>
 #include <axiontela/text/Utf16.hpp>
+#include <axiontela/threading/ConcurrentQueue.hpp>
 #include <axiontela/time/Stopwatch.hpp>
 #include <axiontela/utility/Fnv1a.hpp>
 #include <axiontela/utility/Sha256.hpp>
@@ -129,6 +130,17 @@ int main(int argc, char** argv) {
                 const u64* p = sm.find(h);
                 g_sink = g_sink + (p != nullptr ? *p : 0u);
                 sm.erase(h);
+            }
+        });
+    }
+    {
+        threading::MpmcQueue<u64> mq(1024);
+        bench("MpmcQueue<u64> tryPush+tryPop", 5'000'000 * scale, [&](u64 n) {
+            for (u64 i = 0; i < n; ++i) {
+                (void)mq.tryPush(i);
+                if (auto v = mq.tryPop()) {
+                    g_sink = g_sink + *v;
+                }
             }
         });
     }

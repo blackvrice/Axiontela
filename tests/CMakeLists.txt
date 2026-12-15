@@ -14,10 +14,10 @@ set(AXIONTELA_TESTS_Collections unit/test_small_vector.cpp unit/test_fixed_strin
 set(AXIONTELA_TESTS_IO          unit/test_file_io.cpp)
 set(AXIONTELA_TESTS_Platform    unit/test_platform.cpp)
 set(AXIONTELA_TESTS_Memory      unit/test_memory.cpp unit/test_memory_v2.cpp)
-set(AXIONTELA_TESTS_Threading   unit/test_threading.cpp)
+set(AXIONTELA_TESTS_Threading   unit/test_threading.cpp unit/test_threading_v3.cpp)
 set(AXIONTELA_TESTS_Event       unit/test_event.cpp)
 set(AXIONTELA_TESTS_Profiling   unit/test_profiling.cpp)
-set(AXIONTELA_TESTS_Task        unit/test_job_system.cpp)
+set(AXIONTELA_TESTS_Task        unit/test_job_system.cpp unit/test_task_v3.cpp)
 set(AXIONTELA_TESTS_System      unit/test_system.cpp)
 set(AXIONTELA_TESTS_Plugin      unit/test_plugin.cpp)
 

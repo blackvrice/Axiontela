@@ -4,7 +4,7 @@
 cmake_minimum_required(VERSION 3.28)
 project(AxiontelaConsumer LANGUAGES CXX)
 
-find_package(Axiontela 0.2 CONFIG REQUIRED COMPONENTS Base IO Task)
+find_package(Axiontela 0.3 CONFIG REQUIRED COMPONENTS Base IO Task)
 
 # 필요한 모듈만: IO 와 Task (Base · Diagnostics 는 자동으로 따라온다)
 add_executable(consumer_modules modules.cpp)
