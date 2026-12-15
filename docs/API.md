@@ -166,7 +166,7 @@ auto child  = axiontela::process::spawnProcess(argv2, {.cwd = dir, .logFile = lo
 ```
 
 - **Err**: 실행 파일 없음 → `NotFound`. 운영체제 실패 → `IoError` 등.
-- 구현 상태: Windows 실행 검증, Linux · macOS 는 코드 경로만 있고 이 저장소에서 아직 실행 검증하지 않았다 (ROADMAP 플랫폼 표).
+- 구현 상태: Windows (로컬 + CI), Linux · macOS (CI) 실행 검증 완료 (ROADMAP 플랫폼 표).
 - **TS**: 함수는 재진입 가능. `ChildProcess` 객체 하나는 한 스레드.
 
 ## Memory — `Axiontela::Memory`
@@ -201,7 +201,7 @@ axiontela::threading::SpscQueue<Msg, 1024> q;  q.tryPush(m);  while (auto x = q.
 - 표준에 있는 것 (`std::thread` · `std::mutex` · `std::atomic` · `std::jthread`) 은 그대로 쓴다. 여기에는 표준에 없는 것만 둔다.
 - 스레드 이름: Windows `SetThreadDescription` (UTF-16), Linux `pthread_setname_np` (15 바이트), macOS (63 바이트, 현재 스레드만). UTF-8 경계에서 자른다.
 - **Err**: 운영체제 실패 → `makeSystemError`. **TS**: 함수는 재진입 가능. `SpscQueue` 는 생산자 하나 · 소비자 하나.
-- 구현 상태: Windows 실행 검증. POSIX 경로는 CI 결과로 확인한다 (ROADMAP 플랫폼 표).
+- 구현 상태: Windows (로컬 + CI), Linux · macOS (CI) 실행 검증 완료 (ROADMAP 플랫폼 표).
 
 ## Event — `Axiontela::Event`
 
@@ -255,7 +255,7 @@ auto rss = axiontela::system::processMemoryUsage(); // Result<ProcessMemory{resi
 
 - 구현: `src/system/windows` (GetLogicalProcessorInformationEx · GlobalMemoryStatusEx · K32GetProcessMemoryInfo), `linux` (sysconf · /proc), `macos` (sysctl · mach). x86 은 CPUID 로 vendor · brand.
 - **Err**: 메모리 조회 실패 → `makeSystemError` / `SystemError`. **TS**: 재진입 가능.
-- 구현 상태: Windows 실행 검증, Linux · macOS 는 CI 결과로 (ROADMAP 플랫폼 표).
+- 구현 상태: Windows (로컬 + CI), Linux · macOS (CI) 실행 검증 완료 (ROADMAP 플랫폼 표).
 
 ## Plugin — `Axiontela::Plugin`
 
@@ -270,5 +270,5 @@ auto plugin = axiontela::loadPlugin(path, /*hostApiVersion=*/3);   // Result<Loa
 - **Err**: 파일 없음 → `NotFound`, 로드 실패 → `SystemError`, 심볼 없음 → `NotFound`, 설명자 없음 → `ValidationFailed`, ABI · API 버전 다름 → `VersionMismatch`.
 - `DynamicLibrary` 가 사라지면 언로드된다 — 그 뒤 함수 포인터를 쓰면 안 된다. 경계는 `extern "C"` 권장 (CRT · 컴파일러가 같아야 C++ 타입 교환 가능).
 - **TS**: 객체 하나는 한 스레드. POSIX 는 `dlopen(RTLD_NOW | RTLD_LOCAL)`.
-- Axiontela 자체의 동적 라이브러리 빌드 (`BUILD_SHARED_LIBS`) 는 [계획] — 지금은 정적 라이브러리만.
+- Axiontela 자체의 동적 라이브러리 빌드 (`BUILD_SHARED_LIBS=ON`) 를 지원한다 (기본 배포 바이너리 패키지는 정적 라이브러리, 동적 바이너리 패키지는 `[계획]`).
 

@@ -43,3 +43,5 @@
 | `benchmarks/bench_main.cpp` | 마이크로 벤치 (`-DAXIONTELA_BUILD_BENCHMARKS=ON`) |
 | `.github/workflows/ci.yml` | CI (빌드 · 테스트 · 새니타이저 · 정적 분석 · 패키지 · 릴리스) |
 | `build.cmd` | Windows: vcvars64 를 열고 cmake/ctest 실행 |
+| `docs/roadmap/VERSION_ROADMAP.md` | v0.1.0 → v1.0.0 버전별 개발 로드맵 및 상태 |
+| `docs/performance/BENCHMARK_RESULTS.md` | Release 반복 측정 성능 벤치마크 기준선 |
