@@ -110,6 +110,14 @@ public:
         m_dense.reserve(count);
         m_values.reserve(count);
     }
+    void shrinkToFit() {
+        m_dense.shrink_to_fit();
+        m_values.shrink_to_fit();
+        while (!m_sparse.empty() && m_sparse.back() == kInvalidKey) {
+            m_sparse.pop_back();
+        }
+        m_sparse.shrink_to_fit();
+    }
 
 private:
     std::vector<u32> m_sparse; // 키 → 밀집 인덱스 (없으면 kInvalidKey)

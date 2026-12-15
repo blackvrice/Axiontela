@@ -6,6 +6,8 @@
 
 #include <algorithm>
 #include <array>
+#include <compare>
+#include <functional>
 #include <string>
 #include <string_view>
 
@@ -49,15 +51,40 @@ public:
         return f;
     }
 
+    // 용량을 넘으면 false 이고 내용은 바뀌지 않는다
+    constexpr bool append(std::string_view s) noexcept {
+        if (s.size() > kCapacity - m_size) {
+            return false;
+        }
+        // 자기 버퍼 참조(aliasing) 대응: m_size 위치에 복사한다.
+        for (usize i = 0; i < s.size(); ++i) {
+            m_data[m_size + i] = s[i];
+        }
+        m_size = static_cast<u8>(m_size + s.size());
+        m_data[m_size] = '\0';
+        return true;
+    }
+
+    constexpr void clear() noexcept {
+        std::fill(m_data.begin(), m_data.end(), '\0');
+        m_size = 0;
+    }
+
+    [[nodiscard]] constexpr const char* c_str() const noexcept { return m_data.data(); }
     [[nodiscard]] constexpr std::string_view view() const noexcept { return {m_data.data(), m_size}; }
     [[nodiscard]] std::string str() const { return std::string(view()); }
     [[nodiscard]] constexpr usize size() const noexcept { return m_size; }
     [[nodiscard]] constexpr bool empty() const noexcept { return m_size == 0; }
+    [[nodiscard]] constexpr bool startsWith(std::string_view prefix) const noexcept { return view().starts_with(prefix); }
+    [[nodiscard]] constexpr bool endsWith(std::string_view suffix) const noexcept { return view().ends_with(suffix); }
 
     friend constexpr bool operator==(const FixedString& a, const FixedString& b) noexcept {
         return a.view() == b.view();
     }
     friend constexpr bool operator==(const FixedString& a, std::string_view b) noexcept { return a.view() == b; }
+    friend constexpr auto operator<=>(const FixedString& a, const FixedString& b) noexcept {
+        return a.view() <=> b.view();
+    }
 
 private:
     std::array<char, N> m_data{}; // 남는 바이트는 항상 0 — 객체 비교·복사가 결정적
@@ -65,3 +92,10 @@ private:
 };
 
 } // namespace axiontela
+
+template <axiontela::usize N>
+struct std::hash<axiontela::FixedString<N>> {
+    std::size_t operator()(const axiontela::FixedString<N>& s) const noexcept {
+        return std::hash<std::string_view>{}(s.view());
+    }
+};
