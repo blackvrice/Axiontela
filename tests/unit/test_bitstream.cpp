@@ -71,8 +71,16 @@ TEST_CASE("too many bits is an error") {
     BitWriter w(buf);
     w.write(1, 65);
     CHECK(w.error());
+    // 오류 상태가 된 뒤에는 추가 쓰기 · 정렬이 버퍼를 바꾸지 않아야 한다
+    w.write(0xFF, 8);
+    w.alignToByte();
+    CHECK(buf.empty());
+
     const std::vector<u8> data(16, 0);
     BitReader r(data);
     CHECK(r.read(65) == 0);
     CHECK(r.error());
+    const u64 posAfterError = r.position();
+    r.alignToByte();
+    CHECK(r.position() == posAfterError);
 }

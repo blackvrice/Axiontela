@@ -1,5 +1,6 @@
 #include <doctest/doctest.h>
 
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -55,6 +56,23 @@ TEST_SUITE("log") {
         axiontela::log::setLevel(axiontela::log::Level::Off);
         axiontela::log::error("core", "hidden");
         CHECK(cap.lines.empty());
+    }
+
+    TEST_CASE("log: replacing sink destroys previous sink outside mutex") {
+        // 이전 싱크가 캡처한 객체의 소멸자에서 다시 로그를 써도 데드락이 나지 않아야 한다
+        struct ReentrantOnDestroy {
+            bool active = true;
+            ~ReentrantOnDestroy() {
+                if (active) {
+                    axiontela::log::info("test", "destructor log");
+                }
+            }
+        };
+        axiontela::log::setLevel(axiontela::log::Level::Info);
+        auto guard = std::make_shared<ReentrantOnDestroy>();
+        axiontela::log::setSink([guard](axiontela::log::Level, std::string_view, std::string_view) {});
+        guard.reset();
+        axiontela::log::setSink(nullptr);
     }
 
 } // TEST_SUITE

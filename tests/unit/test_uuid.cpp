@@ -28,6 +28,10 @@ TEST_CASE("parse rejects malformed text") {
     CHECK_FALSE(Uuid::parse("").has_value());
     CHECK_FALSE(Uuid::parse("01234567-89ab-4def-bedc-ba987654321").has_value());
     CHECK_FALSE(Uuid::parse("01234567x89ab-4def-bedc-ba9876543210").has_value());
+    // 잘못된 위치의 하이픈 · 하이픈만으로 구성된 문자열 거부 (OOB 방지 회귀)
+    CHECK_FALSE(Uuid::parse("------------------------------------").has_value());
+    CHECK_FALSE(Uuid::parse("00000000-0000-0000-0000-00000000-000").has_value());
+    CHECK_FALSE(Uuid::parse("00--0000-0000-0000-0000-000000000000").has_value());
     auto bad = Uuid::parse("0123456g-89ab-4def-bedc-ba9876543210");
     REQUIRE_FALSE(bad.has_value());
     CHECK(bad.error().code == ErrorCode::ParseError);

@@ -49,3 +49,17 @@ TEST_CASE("FramePacer waits roughly one target per frame") {
     CHECK(elapsed >= 45ms);   // 10 프레임 × 5ms (첫 경계는 reset 기준)
     CHECK(elapsed < 1000ms);  // CI 부하 여유
 }
+
+TEST_CASE("FixedTimestep and FramePacer handle non-positive durations safely") {
+    FixedTimestep zeroStep(Duration::zero());
+    CHECK(zeroStep.advance(16ms) == 0);
+    CHECK(zeroStep.interpolationAlpha() == 0.0);
+
+    FixedTimestep negStep(-10ms);
+    CHECK(negStep.advance(16ms) == 0);
+    CHECK(negStep.interpolationAlpha() == 0.0);
+
+    FramePacer negPacer(-5ms, -100ms);
+    CHECK(negPacer.target() == Duration::zero());
+    (void)negPacer.waitForNextFrame();
+}

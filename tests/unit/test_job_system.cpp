@@ -2,6 +2,7 @@
 #include <doctest/doctest.h>
 
 #include <atomic>
+#include <limits>
 #include <vector>
 
 #include <axiontela/task/JobSystem.hpp>
@@ -54,6 +55,25 @@ TEST_SUITE("job_system") {
         CHECK(JobSystem::kMaxWorkers == 64);
         JobSystem capped(1000);
         CHECK(capped.workerCount() == JobSystem::kMaxWorkers);
+    }
+
+    TEST_CASE("parallelFor: handles zero and huge minPerChunk without UB") {
+        JobSystem jobs(2);
+        std::atomic<usize> sum{0};
+        parallelFor(&jobs, 100, 0, [&](usize b, usize e) {
+            for (usize i = b; i < e; ++i) {
+                sum.fetch_add(i, std::memory_order_relaxed);
+            }
+        });
+        CHECK(sum.load() == 4950);
+
+        usize calls = 0;
+        parallelFor(&jobs, 10, std::numeric_limits<usize>::max(), [&](usize b, usize e) {
+            CHECK(b == 0);
+            CHECK(e == 10);
+            ++calls;
+        });
+        CHECK(calls == 1);
     }
 
 } // TEST_SUITE

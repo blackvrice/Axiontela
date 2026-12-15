@@ -1,7 +1,9 @@
 #include <doctest/doctest.h>
 
 #include <cstdint>
+#include <limits>
 #include <memory_resource>
+#include <stdexcept>
 #include <vector>
 
 #include <axiontela/memory/Alignment.hpp>
@@ -150,4 +152,51 @@ TEST_CASE("TrackingResource counts pmr allocations") {
     CHECK(s.bytesInUse == 0);
     CHECK(s.peakBytes >= 100 * sizeof(int));
     CHECK(s.allocations == s.deallocations);
+}
+
+TEST_CASE("Arena and Pool handle overflow and constructor exceptions safely") {
+    Arena arena(64);
+    CHECK(arena.allocateArray<u64>(std::numeric_limits<usize>::max() / sizeof(u64) + 1) == nullptr);
+    CHECK(arena.allocate(std::numeric_limits<usize>::max(), 16) == nullptr);
+
+    // OOM 실패 시 기존 블록 커서 · 사용량이 손상되지 않아야 한다
+    struct LimitedResource final : std::pmr::memory_resource {
+        usize limit = 512;
+        usize used = 0;
+        void* do_allocate(usize bytes, usize align) override {
+            if (bytes > limit || used > limit - bytes) {
+                throw std::bad_alloc();
+            }
+            used += bytes;
+            return std::pmr::get_default_resource()->allocate(bytes, align);
+        }
+        void do_deallocate(void* p, usize bytes, usize align) override {
+            used -= bytes;
+            std::pmr::get_default_resource()->deallocate(p, bytes, align);
+        }
+        bool do_is_equal(const memory_resource& other) const noexcept override { return this == &other; }
+    } limited;
+    {
+        Arena bounded(64, &limited);
+        REQUIRE(bounded.allocate(32) != nullptr);
+        const usize usedBefore = bounded.bytesUsed();
+        CHECK(bounded.allocate(1024) == nullptr);
+        CHECK(bounded.bytesUsed() == usedBefore);
+    }
+
+    // ObjectPool::create 생성자 예외 시 블록이 반납되어야 한다
+    struct Throwing {
+        explicit Throwing(bool fail) {
+            if (fail) {
+                throw std::runtime_error("ctor failed");
+            }
+        }
+    };
+    ObjectPool<Throwing> pool(4);
+    CHECK_THROWS_AS((void)pool.create(true), std::runtime_error);
+    CHECK(pool.liveCount() == 0);
+
+    // Pool 청크 크기 오버플로 시 nullptr 반환
+    Pool hugePool(1024, 8, std::numeric_limits<usize>::max() / 16);
+    CHECK(hugePool.allocate() == nullptr);
 }

@@ -120,9 +120,12 @@ TEST_SUITE("semver") {
         CHECK_FALSE(in("~0.2.3", "0.3.0"));
         CHECK(in("~1.2.3-beta", "1.2.3-beta.2"));
         CHECK(in("*", "0.0.0"));
+        CHECK(in("*", "0.0.0-alpha"));
         CHECK(in("*", "99.1.0-rc.1"));
         CHECK(in("* <2", "1.5.0"));
         CHECK_FALSE(in("* <2", "2.0.0"));
+        CHECK(in(">=4294967295", "4294967295.0.0"));
+        CHECK(in("<4294967295", "4294967294.9.9"));
         CHECK(parseVersionRange("~1.2").value().text == "~1.2");
         CHECK(parseVersionRange("~1.4294967295").error().code == ErrorCode::OutOfRange); // 다음 minor 가 넘친다
     }

@@ -141,3 +141,34 @@ TEST_CASE("EventQueue enqueue from other threads") {
     CHECK(q.dispatchQueued() == 1000);
     CHECK(total == 1000);
 }
+
+TEST_CASE("Signal survives destruction during emit, moved-from calls, and empty slots") {
+    auto sig = std::make_unique<Signal<int>>();
+    int seen = 0;
+    ScopedConnection c = sig->connect([&](int v) {
+        seen = v;
+        sig.reset(); // emit 도중 Signal 파괴
+    });
+    sig->emit(42);
+    CHECK(seen == 42);
+
+    Signal<int> a;
+    CHECK_FALSE(a.connect(nullptr).connected());
+    CHECK(a.slotCount() == 0);
+
+    Signal<int> b = std::move(a);
+    a.emit(1); // NOLINT(bugprone-use-after-move): moved-from 방어 확인
+    a.disconnectAll();
+    CHECK(a.slotCount() == 0);
+    CHECK(b.slotCount() == 0);
+}
+
+TEST_CASE("EventQueue normalizes cv-qualified event types") {
+    EventQueue q;
+    int got = 0;
+    auto c = q.subscribe<int>([&](const int& v) { got += v; });
+    q.publish<const int>(7);
+    q.enqueue<const int>(3);
+    CHECK(q.dispatchQueued() == 1);
+    CHECK(got == 10);
+}

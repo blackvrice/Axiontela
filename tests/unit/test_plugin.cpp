@@ -39,7 +39,11 @@ TEST_CASE("open, resolve and call a function") {
     CHECK_FALSE(lib->isOpen()); // NOLINT(bugprone-use-after-move)
     moved.close();
     CHECK_FALSE(moved.isOpen());
+    CHECK(moved.path().empty());
     CHECK(moved.symbol("axiontela_test_add").error().code == ErrorCode::InvalidArgument);
+    CHECK(moved.symbol(nullptr).error().code == ErrorCode::InvalidArgument);
+    CHECK(moved.symbol("").error().code == ErrorCode::InvalidArgument);
+    CHECK(DynamicLibrary::open({}).error().code == ErrorCode::InvalidArgument);
 }
 
 TEST_CASE("missing library is NotFound") {

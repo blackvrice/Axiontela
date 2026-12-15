@@ -1,5 +1,7 @@
 #include <doctest/doctest.h>
 
+#include <limits>
+
 #include <axiontela/math/Mat4.hpp>
 #include <axiontela/math/MathUtil.hpp>
 #include <axiontela/math/Quat.hpp>
@@ -98,6 +100,24 @@ TEST_SUITE("math") {
         const Mat4 t = transpose(m);
         CHECK(t.at(0, 3) == m.at(3, 0));
         CHECK(transpose(t) == m);
+    }
+
+    TEST_CASE("math: degenerate and non-finite inputs do not produce NaN") {
+        const f32 inf = std::numeric_limits<f32>::infinity();
+        const f32 nan = std::numeric_limits<f32>::quiet_NaN();
+        CHECK(smoothstep(1.f, 1.f, 0.5f) == 0.f);
+        CHECK(smoothstep(1.f, 1.f, 1.f) == 1.f);
+        CHECK(normalize(Vec3{inf, 0.f, 0.f}) == Vec3{});
+        CHECK(normalize(Vec3{nan, 1.f, 0.f}) == Vec3{});
+        CHECK(normalize(Quat{inf, 0.f, 0.f, 1.f}) == Quat::identity());
+        CHECK(normalize(Quat{nan, 0.f, 0.f, 1.f}) == Quat::identity());
+
+        Mat4 withNan = Mat4::identity();
+        withNan.columns[0].x = nan;
+        CHECK_FALSE(inverse(withNan).has_value());
+        Mat4 withInf = Mat4::identity();
+        withInf.columns[1].y = inf;
+        CHECK_FALSE(inverse(withInf).has_value());
     }
 
 } // TEST_SUITE

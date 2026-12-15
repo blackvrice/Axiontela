@@ -67,4 +67,17 @@ TEST_SUITE("collections") {
         CHECK(rb.front() == 9);
     }
 
+    TEST_CASE("ring buffer: pushOverwrite with self-reference and default iterator equality") {
+        RingBuffer<std::string, 2> rb;
+        rb.pushBack("first");
+        rb.pushBack("second");
+        rb.pushOverwrite(rb.front());
+        REQUIRE(rb.size() == 2);
+        CHECK(rb[0] == "second");
+        CHECK(rb[1] == "first");
+
+        RingBuffer<std::string, 2>::Iterator<false> defIt;
+        CHECK_FALSE(defIt == rb.begin());
+    }
+
 } // TEST_SUITE

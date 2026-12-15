@@ -39,5 +39,12 @@ TEST_SUITE("sha256") {
         CHECK_FALSE(isSha256Hex("ABC"));
         CHECK_FALSE(isSha256Hex(std::string(64, 'G')));
         CHECK_FALSE(isSha256Hex(std::string(63, 'a')));
+
+        // 부분 버퍼링 후 빈 입력(nullptr data, size 0) 전달 시 안전해야 한다
+        Sha256 emptyAfterPartial;
+        emptyAfterPartial.update(std::string_view("a"));
+        emptyAfterPartial.update(std::span<const u8>{});
+        emptyAfterPartial.update(std::string_view("bc"));
+        CHECK(emptyAfterPartial.finish() == sha256(std::string_view("abc")));
     }
 }

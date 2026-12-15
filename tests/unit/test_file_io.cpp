@@ -46,3 +46,23 @@ TEST_CASE("io: renameRetrying — 잠깐 잡힌 폴더는 풀린 뒤 바꾼다 �
     std::error_code ec;
     fs::remove_all(root, ec);
 }
+
+TEST_CASE("io: replaceDirectory handles trailing separator and writeFileAtomic handles empty view") {
+    std::random_device rd;
+    const fs::path root = fs::temp_directory_path() / std::format("axiontela_io_edge_{:08x}", rd());
+    const fs::path staging = root / "staging";
+    const fs::path target = root / "target";
+    REQUIRE(io::createDirectories(staging).has_value());
+    REQUIRE(io::writeFileAtomic(staging / "empty.bin", std::string_view{}).has_value());
+    const auto readEmpty = io::readFile(staging / "empty.bin");
+    REQUIRE(readEmpty.has_value());
+    CHECK(readEmpty->empty());
+
+    // 후행 구분자가 붙은 target 경로에서도 정상 교체되어야 한다
+    const fs::path targetWithSlash = target / "";
+    REQUIRE(io::replaceDirectory(staging, targetWithSlash).has_value());
+    CHECK(fs::exists(target / "empty.bin"));
+
+    std::error_code ec;
+    fs::remove_all(root, ec);
+}

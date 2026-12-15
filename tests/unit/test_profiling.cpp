@@ -51,5 +51,9 @@ TEST_CASE("manual record and timestamps are monotonic") {
     CHECK(b >= a);
     profiling::record("manual", a, b - a);
     CHECK(profiling::eventCount() == 1);
+    profiling::record(nullptr, b, 10);
+    CHECK(profiling::eventCount() == 2);
+    const std::string json = profiling::exportChromeTrace();
+    CHECK(json.find("\"name\":\"\"") != std::string::npos);
     profiling::clear();
 }

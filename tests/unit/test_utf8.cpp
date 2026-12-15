@@ -39,4 +39,13 @@ TEST_SUITE("utf8") {
         CHECK(axiontela::utf8::tail(s, 10) == s);
         CHECK(axiontela::utf8::tail(s, 0).empty());
     }
+
+    TEST_CASE("utf8: decodeNext handles empty string and end position safely") {
+        axiontela::usize pos = 0;
+        CHECK(axiontela::utf8::decodeNext("", pos) == axiontela::utf8::kReplacement);
+        CHECK(pos == 0);
+        pos = 5;
+        CHECK(axiontela::utf8::decodeNext("abc", pos) == axiontela::utf8::kReplacement);
+        CHECK(pos == 5);
+    }
 }
