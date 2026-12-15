@@ -1,5 +1,6 @@
 #include <axiontela/memory/Alignment.hpp>
 #include <axiontela/memory/Arena.hpp>
+#include <axiontela/memory/LinearAllocator.hpp>
 #include <axiontela/memory/Pool.hpp>
 #include <axiontela/memory/TrackingResource.hpp>
 
@@ -215,6 +216,36 @@ void Pool::deallocate(void* p) noexcept {
     --m_live;
 }
 
+// --- Thread-local Scratch Arena ---------------------------------------------
+
+Arena& threadScratchArena() noexcept {
+    thread_local Arena scratch(256 * 1024);
+    return scratch;
+}
+
+// --- ScopedAllocationTag ----------------------------------------------------
+
+namespace {
+struct ActiveTag {
+    const char* data = nullptr;
+    usize size = 0;
+};
+thread_local ActiveTag g_activeTag{};
+} // namespace
+
+ScopedAllocationTag::ScopedAllocationTag(std::string_view tag) noexcept
+    : m_previous(g_activeTag.data), m_previousLen(g_activeTag.size) {
+    g_activeTag = ActiveTag{tag.data(), tag.size()};
+}
+
+ScopedAllocationTag::~ScopedAllocationTag() {
+    g_activeTag = ActiveTag{m_previous, m_previousLen};
+}
+
+std::string_view ScopedAllocationTag::current() noexcept {
+    return g_activeTag.data != nullptr ? std::string_view(g_activeTag.data, g_activeTag.size) : std::string_view{};
+}
+
 // --- TrackingResource -------------------------------------------------------
 
 void* TrackingResource::do_allocate(usize bytes, usize alignment) {
@@ -224,18 +255,94 @@ void* TrackingResource::do_allocate(usize bytes, usize alignment) {
     while (now > peak && !m_peak.compare_exchange_weak(peak, now, std::memory_order_relaxed)) {
     }
     m_allocations.fetch_add(1, std::memory_order_relaxed);
+
+    const std::string_view tag = ScopedAllocationTag::current();
+    if (!tag.empty()) {
+        std::lock_guard lock(m_tagMutex);
+        std::string key(tag);
+        AllocationStats& ts = m_tagTotals[key];
+        ts.bytesInUse += bytes;
+        ts.peakBytes = std::max(ts.peakBytes, ts.bytesInUse);
+        ++ts.allocations;
+        m_pointerTags[p] = std::move(key);
+    }
     return p;
 }
 
 void TrackingResource::do_deallocate(void* p, usize bytes, usize alignment) {
     m_inUse.fetch_sub(bytes, std::memory_order_relaxed);
     m_deallocations.fetch_add(1, std::memory_order_relaxed);
+    {
+        std::lock_guard lock(m_tagMutex);
+        if (const auto it = m_pointerTags.find(p); it != m_pointerTags.end()) {
+            if (const auto tit = m_tagTotals.find(it->second); tit != m_tagTotals.end()) {
+                tit->second.bytesInUse = tit->second.bytesInUse >= bytes ? tit->second.bytesInUse - bytes : 0;
+                ++tit->second.deallocations;
+            }
+            m_pointerTags.erase(it);
+        }
+    }
     m_upstream->deallocate(p, bytes, alignment);
 }
 
 AllocationStats TrackingResource::stats() const noexcept {
     return {m_inUse.load(std::memory_order_relaxed), m_peak.load(std::memory_order_relaxed),
             m_allocations.load(std::memory_order_relaxed), m_deallocations.load(std::memory_order_relaxed)};
+}
+
+AllocationStats TrackingResource::tagStats(std::string_view tag) const {
+    std::lock_guard lock(m_tagMutex);
+    const auto it = m_tagTotals.find(std::string(tag));
+    return it != m_tagTotals.end() ? it->second : AllocationStats{};
+}
+
+std::vector<TagAllocationStats> TrackingResource::allTagStats() const {
+    std::lock_guard lock(m_tagMutex);
+    std::vector<TagAllocationStats> out;
+    out.reserve(m_tagTotals.size());
+    for (const auto& [k, v] : m_tagTotals) {
+        out.push_back(TagAllocationStats{k, v});
+    }
+    std::sort(out.begin(), out.end(),
+              [](const TagAllocationStats& a, const TagAllocationStats& b) { return a.tag < b.tag; });
+    return out;
+}
+
+void TrackingResource::resetPeak() noexcept {
+    m_peak.store(m_inUse.load(std::memory_order_relaxed), std::memory_order_relaxed);
+}
+
+// --- BudgetResource ---------------------------------------------------------
+
+void* BudgetResource::do_allocate(usize bytes, usize alignment) {
+    usize cur = m_inUse.load(std::memory_order_relaxed);
+    for (;;) {
+        const usize limit = m_budgetBytes.load(std::memory_order_relaxed);
+        if (bytes > limit || cur > limit - bytes) {
+            m_rejected.fetch_add(1, std::memory_order_relaxed);
+            throw std::bad_alloc();
+        }
+        if (m_inUse.compare_exchange_weak(cur, cur + bytes, std::memory_order_relaxed)) {
+            break;
+        }
+    }
+    void* p = nullptr;
+    try {
+        p = m_upstream->allocate(bytes, alignment);
+    } catch (...) {
+        m_inUse.fetch_sub(bytes, std::memory_order_relaxed);
+        throw;
+    }
+    const usize now = cur + bytes;
+    usize peak = m_peak.load(std::memory_order_relaxed);
+    while (now > peak && !m_peak.compare_exchange_weak(peak, now, std::memory_order_relaxed)) {
+    }
+    return p;
+}
+
+void BudgetResource::do_deallocate(void* p, usize bytes, usize alignment) {
+    m_inUse.fetch_sub(bytes, std::memory_order_relaxed);
+    m_upstream->deallocate(p, bytes, alignment);
 }
 
 } // namespace axiontela

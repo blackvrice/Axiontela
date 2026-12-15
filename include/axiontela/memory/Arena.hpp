@@ -83,4 +83,26 @@ private:
     usize m_offset = 0;
 };
 
+// Arena 를 std::pmr 컨테이너에서 바로 쓰기 위한 어댑터 (개별 해제는 no-op, Arena::reset/rewind 로 일괄 회수).
+class ArenaResource final : public std::pmr::memory_resource {
+public:
+    explicit ArenaResource(Arena& arena) noexcept : m_arena(&arena) {}
+
+    [[nodiscard]] Arena& arena() noexcept { return *m_arena; }
+    [[nodiscard]] const Arena& arena() const noexcept { return *m_arena; }
+
+private:
+    void* do_allocate(usize bytes, usize alignment) override {
+        void* p = m_arena->allocate(bytes, alignment);
+        if (p == nullptr) {
+            throw std::bad_alloc();
+        }
+        return p;
+    }
+    void do_deallocate(void*, usize, usize) override {}
+    bool do_is_equal(const std::pmr::memory_resource& other) const noexcept override { return this == &other; }
+
+    Arena* m_arena;
+};
+
 } // namespace axiontela

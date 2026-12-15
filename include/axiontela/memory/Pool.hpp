@@ -33,6 +33,11 @@ public:
     [[nodiscard]] usize blockSize() const noexcept { return m_blockSize; }
     [[nodiscard]] usize liveCount() const noexcept { return m_live; }
     [[nodiscard]] usize chunkCount() const noexcept { return m_chunkCount; }
+    [[nodiscard]] usize capacity() const noexcept { return m_chunkCount * m_blocksPerChunk; }
+    [[nodiscard]] usize usedBytes() const noexcept { return m_live * m_blockSize; }
+    [[nodiscard]] usize reservedBytes() const noexcept {
+        return m_chunkCount * (m_headerBytes + m_blockSize * m_blocksPerChunk);
+    }
 
 private:
     struct FreeNode {
@@ -81,6 +86,7 @@ public:
         }
     }
     [[nodiscard]] usize liveCount() const noexcept { return m_pool.liveCount(); }
+    [[nodiscard]] usize capacity() const noexcept { return m_pool.capacity(); }
 
 private:
     Pool m_pool;
