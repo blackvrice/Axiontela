@@ -33,10 +33,10 @@ Axiontela는 특정 게임 엔진이나 애플리케이션에 종속되지 않�
 - [x] 바이너리 패키지 생성, SHA-256 체크섬 검증, 소비자 프로젝트 재검증
 - [x] `CHANGELOG.md`, `DEVELOPMENT_LOG.md`, `SOURCE_MAP.md` 갱신
 
-### v0.2.0 — Memory & Collections (⬜ 미착수)
-- **Memory**: Arena 개선, Linear/Stack/FreeList/Slab/Page Allocator, Pool/ObjectPool 개선, Thread-local/Scratch Allocator, Aligned Allocation, Memory Tracking/Statistics/Tagging/Budget, 단편화 측정, `std::pmr` 연동 개선
-- **Collections**: SmallVector/FixedString/SparseSet/RingBuffer 개선, StaticVector, FlatMap, FlatSet, SlotMap, StableVector, DynamicBitSet, FreeList, Generational Handle, Intrusive List
-- 복사/이동/수명/정렬/할당 실패/예외 안전성 검증
+### v0.2.0 — Memory & Collections (✅ 완료 — 2026-12-15)
+- **Memory**: `Alignment` 확장(`alignDown`/`alignOffset`/`alignedAlloc`/`alignedFree`), `ArenaResource`(`std::pmr`), `LinearAllocator`/`StackAllocator`/`ScratchAllocator`/`threadScratchArena()`, `Pool`/`ObjectPool` 통계 보강, `FreeListAllocator`(분할·병합·단편화 측정), `SlabAllocator`/`SlabResource`, `PageAllocator`(Windows `VirtualAlloc` · POSIX `mmap`), `ScopedAllocationTag` 태깅 통계, `BudgetResource` 예산 강제
+- **Collections**: `StaticVector`, `FlatMap`, `FlatSet`, `SlotMap`(`Handle<Tag>` 세대 핸들 연동), `StableVector`, `DynamicBitSet`, `FreeList`, `IntrusiveList`, `FixedString` 개선(`append`/`clear`/`startsWith`/`endsWith`/`c_str`/`<=>`/`std::hash`), `SparseSet::shrinkToFit`
+- 복사/이동/수명/정렬/할당 실패/예외 안전성 검증 완료 (Windows MSVC Debug/Release/ASan/Shared 19/19, 패키지 · 소비자 검증 통과)
 
 ### v0.3.0 — Threading & Task System (⬜ 미착수)
 - **Threading**: CPU Affinity, Thread Priority, TLS 활용, CPU Topology 연동, SpinLock 개선, SPSC 개선, MPSC/MPMC/Bounded Concurrent Queue, Atomic Wait/Notify

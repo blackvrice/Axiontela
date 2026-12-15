@@ -5,7 +5,7 @@ Sandbox 의 범용 Foundation 코드를 추출해 시작했지만 Sandbox 에 �
 
 | 모듈 | 내용 |
 |---|---|
-| Base | 정수 별칭 · `Result<T>`/`Error` · OS 오류 변환 · `Handle` · 버전 (`abi_v0_1`) |
+| Base | 정수 별칭 · `Result<T>`/`Error` · OS 오류 변환 · `Handle` · 버전 (`abi_v0_2`) |
 | Diagnostics | `AXIONTELA_ASSERT` · `AXIONTELA_VERIFY` · 로그 (`recentLines`) |
 | Utility | FNV-1a (동결) · SHA-256 · SemVer · UUID (v4) |
 | Text | UTF-8 · UTF-16 · 텍스트 위치 (`TextPosition`) |
@@ -13,10 +13,10 @@ Sandbox 의 범용 Foundation 코드를 추출해 시작했지만 Sandbox 에 �
 | Math | Vec2 · Vec2i · Vec3 · Vec4 · Quat · Mat4 · MathUtil |
 | Random | 결정론 카운터 난수 (`CounterRng`, 동결) |
 | Serialization | ByteWriter · ByteReader (동결) · BitWriter · BitReader |
-| Collections | SmallVector · FixedString · RingBuffer · SparseSet |
+| Collections | SmallVector · StaticVector · FixedString · RingBuffer · SparseSet · FlatMap · FlatSet · SlotMap · StableVector · DynamicBitSet · FreeList · IntrusiveList |
 | IO | 파일 읽기 · 원자적 쓰기 · 디렉터리 교체 |
 | Platform | 플랫폼 정보 · 환경 변수 · 경로 · 콘솔 · 프로세스 |
-| Memory | Alignment · Arena · Pool · ObjectPool · TrackingResource (`std::pmr`) |
+| Memory | Alignment · Arena/ArenaResource · Linear/Stack/Scratch · Pool/ObjectPool · FreeList · Slab/SlabResource · PageAllocator · Tracking/Tagging/Budget (`std::pmr`) |
 | Threading | 스레드 이름 · SpinLock · SpscQueue |
 | Event | Signal · ScopedConnection · EventQueue |
 | Profiling | CPU 구간 측정 · Chrome Trace JSON 내보내기 |
@@ -27,7 +27,7 @@ Sandbox 의 범용 Foundation 코드를 추출해 시작했지만 Sandbox 에 �
 버전별 개발 로드맵(v0.1.1 → v1.0.0)과 상태: [docs/roadmap/VERSION_ROADMAP.md](docs/roadmap/VERSION_ROADMAP.md) · [docs/roadmap/ROADMAP.md](docs/roadmap/ROADMAP.md).
 
 ```cmake
-find_package(Axiontela 0.1 CONFIG REQUIRED)
+find_package(Axiontela 0.2 CONFIG REQUIRED)
 target_link_libraries(app PRIVATE Axiontela::IO Axiontela::Task)   # 또는 Axiontela::Core
 ```
 

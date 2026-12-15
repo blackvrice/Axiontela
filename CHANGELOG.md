@@ -1,5 +1,31 @@
 # Changelog
 
+## [0.2.0] — 2026-12-15
+
+### Added
+- **Memory**:
+  - `memory/Alignment.hpp`: `alignDown`, `alignOffset`, `alignedAlloc`, `alignedFree`.
+  - `memory/LinearAllocator.hpp`: `LinearAllocator`, `StackAllocator`, `ScratchAllocator`, `threadScratchArena()`.
+  - `memory/FreeListAllocator.hpp`: 가변 크기 자유 목록 할당기(First-fit, 인접 빈 블록 병합, `FreeListStats` · `fragmentationRatio()`).
+  - `memory/SlabAllocator.hpp`: 8개 크기 클래스(16B~2048B, 최대 64B 정렬) `SlabAllocator` 및 `std::pmr` 어댑터 `SlabResource`.
+  - `memory/PageAllocator.hpp`: OS 페이지 단위 할당기 (`VirtualAlloc`/`VirtualFree`, `mmap`/`munmap`).
+  - `memory/Arena.hpp`: `std::pmr` 어댑터 `ArenaResource`.
+  - `memory/Pool.hpp`: `Pool::capacity()`, `usedBytes()`, `reservedBytes()`, `ObjectPool::capacity()`.
+  - `memory/TrackingResource.hpp`: `ScopedAllocationTag`, `TrackingResource::tagStats()`/`allTagStats()`/`resetPeak()`, 예산 제한 래퍼 `BudgetResource`.
+- **Collections**:
+  - `collections/StaticVector.hpp`: 힙 할당 없는 고정 최대 용량 벡터 `StaticVector<T, N>`.
+  - `collections/FlatMap.hpp` · `collections/FlatSet.hpp`: 정렬된 연속 배열 기반 `FlatMap<K, V>` · `FlatSet<K>`.
+  - `collections/SlotMap.hpp`: `Handle<Tag>` 세대 핸들 기반 밀집 슬롯 맵 `SlotMap<T, Tag>`.
+  - `collections/StableVector.hpp`: 포인터 · 참조 안정성이 보장되는 청크 기반 `StableVector<T, ChunkSize>`.
+  - `collections/DynamicBitSet.hpp`: `u64` 워드 기반 `DynamicBitSet` (`popcount`, `findFirstSet`, `findFirstZero`, 비트 연산).
+  - `collections/FreeList.hpp`: O(1) 정수 인덱스 재활용 `FreeList`.
+  - `collections/IntrusiveList.hpp`: 힙 할당 없는 침습형 이중 연결 리스트 `IntrusiveList<T, Hook>`.
+  - `collections/FixedString.hpp`: `append`, `clear`, `c_str`, `startsWith`, `endsWith`, `<=>`, `std::hash` 지원.
+  - `collections/SparseSet.hpp`: `shrinkToFit()`.
+
+### Changed
+- **ABI**: Minor 버전 상승에 따라 ABI 태그가 `abi_v0_1` → `abi_v0_2` (`AXIONTELA_ABI_TAG = "0.2"`)로 갱신됨. 의존 SDK는 v0.2.0 패키지로 재빌드 필요. 동결 요소(FNV-1a · CounterRng · ByteStream 인코딩 · ErrorCode 기존 값)는 그대로 유지.
+
 ## [0.1.1] — 2026-12-15
 
 ### Fixed

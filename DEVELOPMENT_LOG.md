@@ -152,3 +152,24 @@ Sandbox 통합 브랜치를 `E:\axiontela-verify\sandbox-{off,on}` 에 Windows M
 **남은 일**
 - v0.1.1 커밋 검토 및 사용자 승인 후 push / 릴리스 준비.
 - 다음 버전: **v0.2.0 — Memory & Collections** (`docs/roadmap/VERSION_ROADMAP.md`).
+
+## 2026-12-15 — v0.2.0 Memory & Collections
+
+**무엇을**
+- 브랜치 `dev/v0.2.0` (`dev/v0.1.1` 기반), 프로젝트 버전 `0.2.0` (`abi_v0_2`).
+- Memory 확장: `Alignment` 확장(`alignDown`/`alignOffset`/`alignedAlloc`/`alignedFree`), `LinearAllocator` · `StackAllocator` · `ScratchAllocator` · `threadScratchArena()`, `FreeListAllocator`(분할·병합·단편화 측정), `SlabAllocator` + `SlabResource`(16B~2048B 8클래스, 플랫폼 일관 64B 정렬), `PageAllocator`(Windows `VirtualAlloc` · POSIX `mmap`), `ArenaResource`, `Pool` 통계, `ScopedAllocationTag` 태깅 및 `BudgetResource` 예산 제한.
+- Collections 확장: `StaticVector`, `FlatMap`, `FlatSet`, `SlotMap`(`Handle<Tag>` 연동), `StableVector`, `DynamicBitSet`, `FreeList`, `IntrusiveList`, `FixedString` 개선, `SparseSet::shrinkToFit`.
+- 단위 테스트 `test_memory_v2.cpp` · `test_collections_v2.cpp` 추가 및 벤치마크 3종(`SlabAllocator`, `FlatMap`, `SlotMap`) 추가.
+
+**검증 (Windows 11 x64, MSVC 19.44.35228, Ninja Multi-Config)**
+- `windows-msvc` Debug · Release: 빌드 경고 0 (`/W4 /WX`), ctest 19/19 통과 (ModuleDependencies 포함).
+- `windows-msvc-asan` Debug: 빌드 경고 0, ctest 19/19 통과.
+- `BUILD_SHARED_LIBS=ON` Debug: 빌드 경고 0, ctest 19/19 통과.
+- 벤치마크 5회 반복 측정 (`docs/performance/BENCHMARK_RESULTS.md`): 기존 항목 회귀 없음, `SlabAllocator 64B` 6.69 ns/op, `FlatMap(64)` 6.80 ns/op, `SlotMap` 14.69 ns/op.
+- 바이너리 패키지 `Axiontela-0.2.0-windows-x64-msvc.zip` (7.85 MiB, 26 libs) + 심볼 아카이브 (5.06 MiB) 생성, 94개 파일 체크섬 검증 및 `tools/test_consumer.cmake` 외부 소비자 Debug · Release 빌드 · 실행 통과.
+
+**검증하지 못한 것**
+- Linux (GCC/Clang, ASan+UBSan, TSan) · macOS (Apple Clang) 실기/CI 실행 (`src/memory/posix/PageAllocator.cpp` 포함, 원격 push 전).
+
+**남은 일**
+- 다음 버전: **v0.3.0 — Threading & Task System** (`docs/roadmap/VERSION_ROADMAP.md`).

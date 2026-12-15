@@ -13,10 +13,10 @@
 | Math | `math/Vec2.hpp` `math/Vec3.hpp` `math/Quat.hpp` `math/Mat4.hpp` `math/MathUtil.hpp` | `src/math/Mat4.cpp` (inverse · determinant) | `test_math` | Base | — |
 | Random | `random/CounterRng.hpp` | (헤더 전용) | `test_random` | Base | — |
 | Serialization | `serialization/ByteStream.hpp` `serialization/BitStream.hpp` | (헤더 전용) | `test_serialization` `test_bitstream` | Base | — |
-| Collections | `collections/SmallVector.hpp` `collections/FixedString.hpp` `collections/RingBuffer.hpp` `collections/SparseSet.hpp` | (헤더 전용) | `test_small_vector` `test_fixed_string` `test_ring_buffer` `test_sparse_set` | Base, Diagnostics | — |
+| Collections | `collections/SmallVector.hpp` `collections/StaticVector.hpp` `collections/FixedString.hpp` `collections/RingBuffer.hpp` `collections/SparseSet.hpp` `collections/FlatMap.hpp` `collections/FlatSet.hpp` `collections/SlotMap.hpp` `collections/StableVector.hpp` `collections/DynamicBitSet.hpp` `collections/FreeList.hpp` `collections/IntrusiveList.hpp` | (헤더 전용) | `test_small_vector` `test_fixed_string` `test_ring_buffer` `test_sparse_set` `test_collections_v2` | Base, Diagnostics | — |
 | IO | `io/FileIo.hpp` | `src/io/FileIo.cpp` | `test_file_io` | Base | — (std::filesystem) |
 | Platform | `platform/PlatformInfo.hpp` `platform/AppPaths.hpp` `platform/Console.hpp` `platform/Process.hpp` | `src/platform/PlatformInfo.cpp` (공용) | `test_platform` | Base, Text | `src/platform/{windows,posix}/{Process,Console,AppPaths}.cpp` (macOS 차이는 posix 안의 `#if __APPLE__`) |
-| Memory | `memory/Alignment.hpp` `memory/Arena.hpp` `memory/Pool.hpp` `memory/TrackingResource.hpp` | `src/memory/Memory.cpp` | `test_memory` | Base, Diagnostics | — (std::pmr) |
+| Memory | `memory/Alignment.hpp` `memory/Arena.hpp` `memory/LinearAllocator.hpp` `memory/Pool.hpp` `memory/FreeListAllocator.hpp` `memory/SlabAllocator.hpp` `memory/PageAllocator.hpp` `memory/TrackingResource.hpp` | `src/memory/Memory.cpp` `FreeListAllocator.cpp` `SlabAllocator.cpp` | `test_memory` `test_memory_v2` | Base, Diagnostics | `src/memory/{windows,posix}/PageAllocator.cpp` |
 | Threading | `threading/Thread.hpp` `threading/SpinLock.hpp` `threading/SpscQueue.hpp` | `src/threading/Thread.cpp` | `test_threading` | Base, Text | `src/threading/windows/ThreadName.cpp` · `src/threading/posix/ThreadName.cpp` |
 | Event | `event/Signal.hpp` `event/EventQueue.hpp` | (헤더 전용) | `test_event` | Base | — |
 | Profiling | `profiling/Profiler.hpp` | `src/profiling/Profiler.cpp` | `test_profiling` | Base | — |

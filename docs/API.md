@@ -1,4 +1,4 @@
-# Axiontela API (0.1)
+# Axiontela API (0.2)
 
 모듈별 절. 필요한 모듈만 읽는다. 각 헤더의 머리말 주석이 세부 계약의 정본이다.
 표기: **TS** = 스레드 안전성, **Err** = 오류 처리, **Perf** = 성능 특성.
@@ -134,9 +134,16 @@ axiontela::FixedString<32> name;  if (!name.assign("player")) { /* 넘침 — �
 ```
 
 - `SmallVector`: std::vector 와 같은 의미, `eraseUnordered` O(1), `shrinkToFit` 으로만 인라인 복귀.
-- `FixedString<N>`: 힙 없음, 넘치면 실패 (잘라내지 않는다). **TS**: 컨테이너 하나는 한 스레드.
+- `StaticVector<T, N>`: 힙 할당 없는 고정 최대 용량 벡터 (`tryPushBack`/`tryEmplaceBack` 실패 반환).
+- `FixedString<N>`: 힙 없음, `assign`/`append`/`clear`/`startsWith`/`endsWith`/`c_str`/`<=>`/`std::hash`, 넘치면 실패 (잘라내지 않는다). **TS**: 컨테이너 하나는 한 스레드.
 - `RingBuffer<T, N>`: 인라인 고정 용량 FIFO. `tryPush` (가득 차면 false) · `pushOverwrite` (가장 오래된 것 덮어씀) · `popFront` (빈 버퍼는 단언), 인덱스 0 = 가장 오래된 것.
-- `SparseSet<T>`: u32 키 → 값, 값은 연속 배열 (순회 빠름). `emplace` · `erase` (swap-pop — 순서 바뀜) · `find` · `keys()` · `values()`.
+- `SparseSet<T>`: u32 키 → 값, 값은 연속 배열 (순회 빠름). `emplace` · `erase` (swap-pop — 순서 바뀜) · `find` · `shrinkToFit` · `keys()` · `values()`.
+- `FlatMap<K, V>` · `FlatSet<K>`: 정렬된 연속 `std::vector` 기반 이진 탐색 O(log N) 맵/집합 (이종 키 조회 지원).
+- `SlotMap<T, Tag>`: `Handle<Tag>` 세대 핸들 기반 밀집 슬롯 맵 (O(1) 삽입·조회·삭제, 댕글링 핸들 탐지).
+- `StableVector<T, ChunkSize>`: 청크 기반 벡터 — 추가 시 기존 원소 포인터 · 참조가 무효화되지 않는다.
+- `DynamicBitSet`: `u64` 워드 배열 기반 동적 비트셋 (`count`, `findFirstSet`, `findFirstZero`, `&`/`|`/`^`).
+- `FreeList`: O(1) 정수 인덱스 할당 · LIFO 재활용.
+- `IntrusiveList<T, Hook>`: 힙 할당 없는 침습형 이중 연결 리스트 (O(1) 노드 삽입 · 제거).
 
 ## IO — `Axiontela::IO`
 
@@ -183,10 +190,12 @@ axiontela::TrackingResource tracker;               // std::pmr upstream 통계
 std::pmr::vector<int> v(&tracker);  auto s = tracker.stats();   // bytesInUse · peakBytes · allocations · deallocations
 ```
 
-- `isPowerOfTwo` · `alignUp` · `isAligned` (`memory/Alignment.hpp`).
-- **Err**: `Arena::allocate` · `Pool::allocate` 은 실패하면 `nullptr` (예외 없음 — upstream 의 `bad_alloc` 을 잡는다). 정렬이 2 의 거듭제곱이 아니면 단언.
-- **TS**: Arena · Pool 객체 하나는 한 스레드. `TrackingResource` 의 통계는 atomic 이라 여러 스레드에서 써도 된다 (upstream 이 허용하는 만큼).
-- 범용 할당자 (malloc 대체) 는 만들지 않는다 — `std::pmr` 를 쓴다.
+- `isPowerOfTwo` · `alignUp` · `alignDown` · `alignOffset` · `isAligned` · `alignedAlloc`/`alignedFree` (`memory/Alignment.hpp`).
+- `Arena` + `ArenaResource` (`std::pmr` 어댑터), `LinearAllocator` · `StackAllocator` · `ScratchAllocator` · `threadScratchArena()` (`memory/LinearAllocator.hpp`).
+- `Pool` · `ObjectPool` (`capacity`/`usedBytes`/`reservedBytes`), `FreeListAllocator` (분할 · 인접 병합 · `fragmentationRatio()`), `SlabAllocator` + `SlabResource` (16B~2048B 8개 클래스, 최대 64B 정렬), `PageAllocator` (OS 페이지 할당 — `VirtualAlloc`/`mmap`, `Result<PageAllocation>`).
+- `TrackingResource` + `ScopedAllocationTag` (태그별 통계 `tagStats`/`allTagStats`) + `BudgetResource` (바이트 예산 상한 · 초과 시 `std::bad_alloc`).
+- **Err**: `Arena`/`Linear`/`Stack`/`FreeList`/`Pool`/`Slab` 할당 실패는 `nullptr`, `PageAllocator` 는 `Result<PageAllocation>`, `std::pmr` 어댑터는 `std::bad_alloc`.
+- **TS**: 개별 할당기 인스턴스는 한 스레드 (`threadScratchArena()` 는 스레드별 독립 인스턴스). `TrackingResource` · `BudgetResource` · `PageAllocator` · `ScopedAllocationTag` 는 스레드 안전.
 
 ## Threading — `Axiontela::Threading`
 
