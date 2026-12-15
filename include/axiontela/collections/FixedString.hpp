@@ -10,8 +10,15 @@
 #include <string_view>
 
 #include <axiontela/base/Types.hpp>
+#include <axiontela/diagnostics/Assert.hpp>
 
 namespace axiontela::inline AXIONTELA_ABI_NAMESPACE {
+
+namespace detail {
+inline void fixedStringOverflow() noexcept {
+    AXIONTELA_ASSERT(false, "FixedString::from overflow");
+}
+} // namespace detail
 
 template <usize N>
 class FixedString {
@@ -27,16 +34,18 @@ public:
         if (s.size() > kCapacity) {
             return false;
         }
-        std::fill(m_data.begin(), m_data.end(), '\0');
+        // s 가 자기 버퍼(this->m_data)를 가리켜도 복사 전에 지워지지 않도록 먼저 복사한 뒤 나머지를 0 으로 채운다.
         std::copy(s.begin(), s.end(), m_data.begin());
+        std::fill(m_data.begin() + static_cast<std::ptrdiff_t>(s.size()), m_data.end(), '\0');
         m_size = static_cast<u8>(s.size());
         return true;
     }
-    // 컴파일 시점 리터럴 (넘치면 컴파일 오류가 아니라 단언 — constexpr 문맥이면 컴파일 오류)
+    // 컴파일 시점 리터럴 (넘치면 런타임 단언 — constexpr 문맥이면 컴파일 오류)
     static constexpr FixedString from(std::string_view s) noexcept {
         FixedString f;
-        const bool ok = f.assign(s);
-        (void)ok;
+        if (!f.assign(s)) {
+            detail::fixedStringOverflow();
+        }
         return f;
     }
 

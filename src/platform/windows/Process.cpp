@@ -1,6 +1,7 @@
 // windows 구현 — CMake 가 windows 대상에서만 컴파일한다 (src/platform/windows/).
 #include <axiontela/platform/Process.hpp>
 
+#include <algorithm>
 #include <chrono>
 #include <format>
 #include <limits>
@@ -15,10 +16,13 @@ namespace axiontela::inline AXIONTELA_ABI_NAMESPACE::process {
 namespace {
 
 std::wstring widen(const std::string& s) {
-    if (s.empty()) {
+    if (s.empty() || s.size() > static_cast<usize>(std::numeric_limits<int>::max())) {
         return {};
     }
     const int n = MultiByteToWideChar(CP_UTF8, 0, s.data(), static_cast<int>(s.size()), nullptr, 0);
+    if (n <= 0) {
+        return {};
+    }
     std::wstring out(static_cast<usize>(n), L'\0');
     MultiByteToWideChar(CP_UTF8, 0, s.data(), static_cast<int>(s.size()), out.data(), n);
     return out;
@@ -97,7 +101,8 @@ Expected<ProcessResult> runProcess(std::span<const std::string> argv, const std:
     DWORD got = 0;
     while (ReadFile(readEnd, buf, sizeof(buf), &got, nullptr) && got > 0) {
         if (result.output.size() < maxOutputBytes) {
-            result.output.append(buf, got);
+            const usize remaining = maxOutputBytes - result.output.size();
+            result.output.append(buf, std::min(static_cast<usize>(got), remaining));
         }
     }
     CloseHandle(readEnd);
@@ -135,6 +140,9 @@ ChildProcess::ChildProcess(std::unique_ptr<Impl> impl) : m_impl(std::move(impl))
 ChildProcess::~ChildProcess() = default;
 
 std::optional<int> ChildProcess::poll() {
+    if (!m_impl) {
+        return std::nullopt;
+    }
     if (!m_impl->exit && WaitForSingleObject(m_impl->process, 0) == WAIT_OBJECT_0) {
         DWORD code = 0;
         GetExitCodeProcess(m_impl->process, &code);
@@ -144,6 +152,9 @@ std::optional<int> ChildProcess::poll() {
 }
 
 void ChildProcess::terminate() {
+    if (!m_impl) {
+        return;
+    }
     if (!poll()) {
         // Job 전체 — 셸 (IDE 터미널의 cmd /c …) 이 띄운 자손까지 지금 끝낸다 (PR #1 리뷰). 프로세스만 끝내면 자손은 이 객체가 사라져
         // Job 이 닫힐 때까지 (KILL_ON_JOB_CLOSE) 돈다. Job 에 넣지 못했으면 (오래된 OS 의 겹친 Job) 그 프로세스만
@@ -154,6 +165,9 @@ void ChildProcess::terminate() {
 }
 
 bool ChildProcess::waitFor(u32 ms) {
+    if (!m_impl) {
+        return false;
+    }
     if (!m_impl->exit) {
         WaitForSingleObject(m_impl->process, ms);
     }
@@ -161,7 +175,7 @@ bool ChildProcess::waitFor(u32 ms) {
 }
 
 u64 ChildProcess::pid() const noexcept {
-    return m_impl->pid;
+    return m_impl ? m_impl->pid : 0;
 }
 
 Expected<std::unique_ptr<ChildProcess>> spawnProcess(std::span<const std::string> argv, const SpawnOptions& options) {
@@ -192,6 +206,8 @@ Expected<std::unique_ptr<ChildProcess>> spawnProcess(std::span<const std::string
     si.hStdError = out;
     PROCESS_INFORMATION pi{};
     const std::wstring dir = options.cwd.empty() ? std::wstring() : options.cwd.wstring();
+    // 프로세스 생성 전에 Impl 을 미리 할당해 CreateProcessW 성공 후 핸들 정리를 RAII 로 보장한다.
+    auto impl = std::make_unique<ChildProcess::Impl>();
     // 콘솔 프로그램 (SandboxServer) 은 창 없이 · 창 프로그램 (SandboxClient) 은 자기 창. 멈춘 채 만들어 Job 에 넣고
     // 푼다
     const BOOL ok = CreateProcessW(nullptr, cmd.data(), nullptr, nullptr, TRUE, CREATE_NO_WINDOW | CREATE_SUSPENDED,
@@ -207,7 +223,6 @@ Expected<std::unique_ptr<ChildProcess>> spawnProcess(std::span<const std::string
         }
         return makeError(ErrorCode::IoError, std::format("'{}' 를 띄울 수 없다 (오류 {})", argv[0], err));
     }
-    auto impl = std::make_unique<ChildProcess::Impl>();
     impl->process = pi.hProcess;
     impl->pid = pi.dwProcessId;
     impl->job = CreateJobObjectW(nullptr, nullptr);
@@ -215,7 +230,11 @@ Expected<std::unique_ptr<ChildProcess>> spawnProcess(std::span<const std::string
         JOBOBJECT_EXTENDED_LIMIT_INFORMATION info{};
         info.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
         SetInformationJobObject(impl->job, JobObjectExtendedLimitInformation, &info, sizeof(info));
-        AssignProcessToJobObject(impl->job, pi.hProcess); // 실패해도 (오래된 OS 의 겹친 Job) 소멸자가 끝낸다
+        if (AssignProcessToJobObject(impl->job, pi.hProcess) == FALSE) {
+            // 빈 Job 을 남겨 두면 terminate() 에서 TerminateJobObject 가 TRUE 를 돌려 TerminateProcess 폴백이 실행되지 않는다.
+            CloseHandle(impl->job);
+            impl->job = nullptr;
+        }
     }
     ResumeThread(pi.hThread);
     CloseHandle(pi.hThread);
@@ -241,10 +260,15 @@ Expected<u64> spawnDetached(std::span<const std::string> argv, const std::filesy
     // CREATE_NO_WINDOW: 콘솔 프로그램 (SandboxServer — sandbox server start) 이 부모의 콘솔에 붙지 않는다 — 출력이 사용자의 터미널에 섞이거나
     // 터미널을 닫을 때 같이 끝나지 않게 (창 프로그램에는 효과 없음)
     DWORD flags = CREATE_NEW_PROCESS_GROUP | CREATE_BREAKAWAY_FROM_JOB | CREATE_NO_WINDOW;
-    BOOL ok = CreateProcessW(nullptr, cmd.data(), nullptr, nullptr, FALSE, flags, nullptr, dir.empty() ? nullptr : dir.c_str(), &si, &pi);
+    // CreateProcessW 는 lpCommandLine 버퍼를 수정할 수 있으므로 재시도 시 원본을 보존한다.
+    std::wstring cmdAttempt = cmd;
+    BOOL ok = CreateProcessW(nullptr, cmdAttempt.data(), nullptr, nullptr, FALSE, flags, nullptr,
+                             dir.empty() ? nullptr : dir.c_str(), &si, &pi);
     if (!ok && GetLastError() == ERROR_ACCESS_DENIED) {
         flags &= ~static_cast<DWORD>(CREATE_BREAKAWAY_FROM_JOB);
-        ok = CreateProcessW(nullptr, cmd.data(), nullptr, nullptr, FALSE, flags, nullptr, dir.empty() ? nullptr : dir.c_str(), &si, &pi);
+        cmdAttempt = cmd;
+        ok = CreateProcessW(nullptr, cmdAttempt.data(), nullptr, nullptr, FALSE, flags, nullptr,
+                            dir.empty() ? nullptr : dir.c_str(), &si, &pi);
     }
     if (!ok) {
         const DWORD err = GetLastError();

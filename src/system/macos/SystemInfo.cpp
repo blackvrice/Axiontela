@@ -75,8 +75,11 @@ Result<MemoryInfo> memoryInfo() {
 
     vm_statistics64_data_t stats{};
     mach_msg_type_number_t count = HOST_VM_INFO64_COUNT;
-    if (host_statistics64(mach_host_self(), HOST_VM_INFO64, reinterpret_cast<host_info64_t>(&stats), &count) !=
-        KERN_SUCCESS) {
+    const mach_port_t host = mach_host_self();
+    const kern_return_t kr =
+        host_statistics64(host, HOST_VM_INFO64, reinterpret_cast<host_info64_t>(&stats), &count);
+    mach_port_deallocate(mach_task_self(), host);
+    if (kr != KERN_SUCCESS) {
         return makeError(ErrorCode::SystemError, "host_statistics64 failed");
     }
     const u64 page = static_cast<u64>(vm_page_size);

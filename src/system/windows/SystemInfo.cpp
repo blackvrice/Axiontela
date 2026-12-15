@@ -36,7 +36,13 @@ void readTopology(CpuInfo& info) {
     u32 physical = 0;
     u32 logical = 0;
     for (DWORD offset = 0; offset < bytes;) {
+        if (bytes - offset < sizeof(SYSTEM_LOGICAL_PROCESSOR_INFORMATION_EX)) {
+            break;
+        }
         auto* item = reinterpret_cast<SYSTEM_LOGICAL_PROCESSOR_INFORMATION_EX*>(buffer.data() + offset);
+        if (item->Size == 0 || item->Size > bytes - offset) {
+            break;
+        }
         if (item->Relationship == RelationProcessorCore) {
             ++physical;
             for (WORD g = 0; g < item->Processor.GroupCount; ++g) {

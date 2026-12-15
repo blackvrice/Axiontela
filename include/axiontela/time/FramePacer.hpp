@@ -26,9 +26,10 @@ namespace axiontela::inline AXIONTELA_ABI_NAMESPACE {
 
 class FramePacer {
 public:
-    // spinThreshold: 마감 직전 이만큼은 sleep 대신 바쁜 대기 (sleep 의 지각 보정). 0 이면 sleep 만
+    // spinThreshold: 마감 직전 이만큼은 sleep 대신 바쁜 대기 (sleep 의 지각 보정). 0 이하이면 sleep 만
     explicit FramePacer(Duration target, Duration spinThreshold = std::chrono::microseconds(1500)) noexcept
-        : m_target(target), m_spin(spinThreshold), m_next(Clock::now() + target) {}
+        : m_target(std::max(target, Duration::zero())), m_spin(std::max(spinThreshold, Duration::zero())),
+          m_next(Clock::now() + m_target), m_last(m_next - m_target) {}
 
     // 다음 프레임 경계까지 기다린다. 이미 지났으면 기다리지 않고, 한 프레임 넘게 밀렸으면 기준을 지금으로 다시 잡는다
     // (밀린 프레임을 몰아서 따라잡지 않는다). 지난 프레임 길이를 돌려준다.
@@ -48,7 +49,7 @@ public:
         return frame;
     }
 
-    void setTarget(Duration target) noexcept { m_target = target; }
+    void setTarget(Duration target) noexcept { m_target = std::max(target, Duration::zero()); }
     [[nodiscard]] Duration target() const noexcept { return m_target; }
     // 기준을 지금으로 다시 잡는다 (로딩 · 일시 정지 뒤)
     void reset() noexcept {
@@ -60,33 +61,45 @@ private:
     Duration m_target;
     Duration m_spin;
     TimePoint m_next;
-    TimePoint m_last = Clock::now();
+    TimePoint m_last;
 };
 
 class FixedTimestep {
 public:
     // maxStepsPerAdvance: 한 번에 최대 틱 수 (느린 기계의 죽음의 나선 방지 — 넘친 시간은 버린다)
     explicit FixedTimestep(Duration step, u32 maxStepsPerAdvance = 8) noexcept
-        : m_step(step), m_maxSteps(maxStepsPerAdvance) {}
+        : m_step(std::max(step, Duration::zero())), m_maxSteps(maxStepsPerAdvance) {}
 
-    // 경과 시간을 더하고 이번에 돌릴 틱 수를 돌려준다
+    // 경과 시간을 더하고 이번에 돌릴 틱 수를 돌려준다 (step <= 0 이면 0 을 반환한다)
     [[nodiscard]] u32 advance(Duration elapsed) noexcept {
-        m_accumulator += std::max(elapsed, Duration::zero());
+        if (m_step <= Duration::zero()) {
+            return 0;
+        }
+        const Duration clamped = std::max(elapsed, Duration::zero());
+        if (Duration::max() - m_accumulator < clamped) {
+            m_accumulator = Duration::max();
+        } else {
+            m_accumulator += clamped;
+        }
         u32 steps = 0;
         while (m_accumulator >= m_step && steps < m_maxSteps) {
             m_accumulator -= m_step;
             ++steps;
         }
         if (steps == m_maxSteps && m_accumulator >= m_step) {
-            m_dropped += m_accumulator - (m_accumulator % m_step);
+            const Duration drop = m_accumulator - (m_accumulator % m_step);
+            m_dropped = (Duration::max() - m_dropped < drop) ? Duration::max() : (m_dropped + drop);
             m_accumulator %= m_step;
         }
         m_totalSteps += steps;
         return steps;
     }
 
-    // 남은 시간 / 틱 길이 — [0, 1)
+    // 남은 시간 / 틱 길이 — [0, 1) (step <= 0 이면 0.0)
     [[nodiscard]] f64 interpolationAlpha() const noexcept {
+        if (m_step <= Duration::zero()) {
+            return 0.0;
+        }
         return std::chrono::duration<f64>(m_accumulator) / std::chrono::duration<f64>(m_step);
     }
     [[nodiscard]] Duration step() const noexcept { return m_step; }

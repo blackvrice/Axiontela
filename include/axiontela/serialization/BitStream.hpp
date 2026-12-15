@@ -25,10 +25,19 @@ public:
     explicit BitWriter(std::vector<u8>& out) noexcept : m_out(out) {}
     BitWriter(const BitWriter&) = delete;
     BitWriter& operator=(const BitWriter&) = delete;
-    ~BitWriter() { flush(); }
+    ~BitWriter() noexcept {
+        try {
+            flush();
+        } catch (...) {
+            m_error = true;
+        }
+    }
 
     // value 의 낮은 bits 비트를 쓴다 (bits ≤ 64). 위쪽 비트는 무시한다
     void write(u64 value, unsigned bits) {
+        if (m_error) {
+            return;
+        }
         if (bits > 64) {
             m_error = true;
             return;
@@ -56,6 +65,9 @@ public:
     }
     // 다음 쓰기를 바이트 경계에서 시작한다
     void alignToByte() {
+        if (m_error) {
+            return;
+        }
         if (m_bitCount != 0) {
             m_totalBits += 8 - m_bitCount;
             m_out.push_back(m_pending);
@@ -107,6 +119,9 @@ public:
         return static_cast<i64>(z >> 1) ^ -static_cast<i64>(z & 1);
     }
     void alignToByte() noexcept {
+        if (m_error) {
+            return;
+        }
         const u64 aligned = (m_position + 7) & ~u64{7};
         if (aligned > static_cast<u64>(m_data.size()) * 8) {
             m_error = true;

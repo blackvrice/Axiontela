@@ -7,6 +7,9 @@ void useUtf8Output() noexcept {
 }
 
 std::vector<std::string> utf8Arguments(int argc, char** argv) {
+    if (argc <= 0 || argv == nullptr) {
+        return {};
+    }
     return {argv, argv + argc};
 }
 

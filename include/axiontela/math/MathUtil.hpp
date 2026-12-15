@@ -23,8 +23,11 @@ inline constexpr f32 kTwoPi = 2.f * std::numbers::pi_v<f32>;
     return radians * (180.f / kPi);
 }
 
-// 에르미트 보간: x <= e0 → 0, x >= e1 → 1
+// 에르미트 보간: x <= e0 → 0, x >= e1 → 1 (edge0 == edge1 이면 계단 함수)
 [[nodiscard]] constexpr f32 smoothstep(f32 edge0, f32 edge1, f32 x) noexcept {
+    if (edge0 == edge1) {
+        return x < edge0 ? 0.f : 1.f;
+    }
     f32 t = (x - edge0) / (edge1 - edge0);
     t = t < 0.f ? 0.f : (t > 1.f ? 1.f : t);
     return t * t * (3.f - 2.f * t);

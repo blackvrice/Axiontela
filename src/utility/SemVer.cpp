@@ -274,8 +274,7 @@ Expected<VersionRange> parseVersionRange(std::string_view text) {
             opChar = '~';
             body.remove_prefix(1);
         } else if (token == "*") {
-            // 모든 버전 (프리릴리스 포함 — 이 범위 문법의 규칙 그대로)
-            out.all.push_back({Op::Ge, SemVer{}});
+            // 모든 버전 (0.0.0-alpha 같은 프리릴리스 포함 — 비교자를 추가하지 않으면 std::all_of 가 항상 true)
             out.text += out.text.empty() ? "" : " ";
             out.text += token;
             continue;
@@ -317,23 +316,29 @@ Expected<VersionRange> parseVersionRange(std::string_view text) {
                                           : Op::Eq;
             out.all.push_back({op, base});
         } else {
-            const auto next = nextAfter(base, parts);
-            if (!next) {
-                return overflow();
-            }
-            if (opChar == '>') {
-                out.all.push_back({Op::Ge, orEqual ? base : *next}); // >=1.2 → >=1.2.0, >1.2 → >=1.3.0
-            } else if (opChar == '<') {
-                out.all.push_back({Op::Lt, orEqual ? *next : base}); // <=1.2 → <1.3.0, <1.2 → <1.2.0
+            if (opChar == '>' && orEqual) {
+                out.all.push_back({Op::Ge, base}); // >=1.2 → >=1.2.0
+            } else if (opChar == '<' && !orEqual) {
+                out.all.push_back({Op::Lt, base}); // <1.2 → <1.2.0
             } else {
-                out.all.push_back({Op::Ge, base}); // 1.2 · =1.2 → >=1.2.0 <1.3.0
-                out.all.push_back({Op::Lt, *next});
+                const auto next = nextAfter(base, parts);
+                if (!next) {
+                    return overflow();
+                }
+                if (opChar == '>') {
+                    out.all.push_back({Op::Ge, *next}); // >1.2 → >=1.3.0
+                } else if (opChar == '<') {
+                    out.all.push_back({Op::Lt, *next}); // <=1.2 → <1.3.0
+                } else {
+                    out.all.push_back({Op::Ge, base}); // 1.2 · =1.2 → >=1.2.0 <1.3.0
+                    out.all.push_back({Op::Lt, *next});
+                }
             }
         }
         out.text += out.text.empty() ? "" : " ";
         out.text += token;
     }
-    if (out.all.empty()) {
+    if (out.text.empty()) {
         return makeError(ErrorCode::ParseError, "버전 범위가 비었습니다 (예: \">=0.1.0 <1.0.0\")", ctx);
     }
     return out;

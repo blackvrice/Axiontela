@@ -49,7 +49,11 @@ std::optional<Mat4> inverse(const Mat4& m, f32 epsilon) noexcept {
     Rows a{};
     for (int r = 0; r < 4; ++r) {
         for (int c = 0; c < 4; ++c) {
-            a[static_cast<usize>(r)][static_cast<usize>(c)] = m.at(r, c);
+            const f32 v = m.at(r, c);
+            if (!std::isfinite(v)) {
+                return std::nullopt;
+            }
+            a[static_cast<usize>(r)][static_cast<usize>(c)] = v;
         }
         a[static_cast<usize>(r)][static_cast<usize>(4 + r)] = 1.f;
     }
@@ -60,7 +64,7 @@ std::optional<Mat4> inverse(const Mat4& m, f32 epsilon) noexcept {
                 pivot = r;
             }
         }
-        if (std::abs(a[pivot][col]) <= epsilon) {
+        if (!std::isfinite(a[pivot][col]) || !(std::abs(a[pivot][col]) > epsilon)) {
             return std::nullopt;
         }
         std::swap(a[pivot], a[col]);

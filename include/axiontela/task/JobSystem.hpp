@@ -84,23 +84,31 @@ private:
 // 결정론: fn 은 자기 범위의 결과 칸에만 쓰고 공유 상태를 바꾸지 않아야 한다 — 그러면 조각 수와 무관하다 (D5).
 template <class Fn>
 void parallelFor(JobSystem* jobs, usize count, usize minPerChunk, Fn&& fn) {
+    if (minPerChunk == 0) {
+        minPerChunk = 1;
+    }
     const u32 workers = jobs != nullptr ? jobs->workerCount() : 0u;
-    if (workers == 0 || count < minPerChunk * 2) {
+    if (workers == 0 || count / 2 < minPerChunk) {
         fn(usize{0}, count);
         return;
     }
     const usize chunks = std::min<usize>(static_cast<usize>(workers) + 1, count / minPerChunk);
-    const usize per = (count + chunks - 1) / chunks;
+    const usize per = (count - 1) / chunks + 1;
     JobGroup group;
+    // 제출 도중이나 호출 스레드 조각에서 예외가 나더라도 이미 제출된 워커가 끝날 때까지 기다려 UAF 를 막는다.
+    struct WaitGuard {
+        JobGroup& g;
+        ~WaitGuard() { g.wait(); }
+    } waitGuard{group};
     for (usize c = 1; c < chunks; ++c) { // 조각 0 은 호출 스레드가
         const usize b = c * per;
-        const usize e = std::min(count, b + per);
-        if (b < e) {
-            jobs->submit(group, [&fn, b, e] { fn(b, e); });
+        if (b >= count) {
+            break;
         }
+        const usize e = (count - b < per) ? count : (b + per);
+        jobs->submit(group, [&fn, b, e] { fn(b, e); });
     }
     fn(usize{0}, std::min(count, per));
-    group.wait();
 }
 
 } // namespace axiontela

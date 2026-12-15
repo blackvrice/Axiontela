@@ -11,6 +11,7 @@
 #include <cstddef>
 #include <cstring>
 #include <initializer_list>
+#include <limits>
 #include <memory>
 #include <new>
 #include <type_traits>
@@ -33,21 +34,23 @@ public:
 
     SmallVector() noexcept = default;
 
-    SmallVector(std::initializer_list<T> init) {
+    SmallVector(std::initializer_list<T> init) : SmallVector() {
         reserve(init.size());
         for (const T& v : init) {
             emplace_back(v);
         }
     }
 
-    SmallVector(const SmallVector& other) {
+    SmallVector(const SmallVector& other) : SmallVector() {
         reserve(other.m_size);
         for (const T& v : other) {
             emplace_back(v);
         }
     }
 
-    SmallVector(SmallVector&& other) noexcept(std::is_nothrow_move_constructible_v<T>) { moveFrom(std::move(other)); }
+    SmallVector(SmallVector&& other) noexcept(std::is_nothrow_move_constructible_v<T>) : SmallVector() {
+        moveFrom(std::move(other));
+    }
 
     SmallVector& operator=(const SmallVector& other) {
         if (this != &other) {
@@ -80,7 +83,9 @@ public:
     [[nodiscard]] usize size() const noexcept { return m_size; }
     [[nodiscard]] usize capacity() const noexcept { return m_capacity; }
     [[nodiscard]] bool empty() const noexcept { return m_size == 0; }
-    [[nodiscard]] bool isInline() const noexcept { return m_data == inlineData(); }
+    [[nodiscard]] bool isInline() const noexcept {
+        return static_cast<const void*>(m_data) == static_cast<const void*>(m_inline);
+    }
     [[nodiscard]] static constexpr usize inlineCapacity() noexcept { return N; }
 
     T& operator[](usize i) noexcept {
@@ -108,8 +113,18 @@ public:
             // 인자가 자기 원소를 참조할 수 있으므로(v.push_back(v[0])) 먼저 새 위치에 만들고 나서 옮긴다.
             const usize newCap = growCapacity(m_size + 1);
             T* newData = allocate(newCap);
-            ::new (static_cast<void*>(newData + m_size)) T(std::forward<Args>(args)...);
-            relocate(newData);
+            bool constructedNew = false;
+            try {
+                ::new (static_cast<void*>(newData + m_size)) T(std::forward<Args>(args)...);
+                constructedNew = true;
+                relocate(newData);
+            } catch (...) {
+                if (constructedNew) {
+                    std::destroy_at(newData + m_size);
+                }
+                ::operator delete(static_cast<void*>(newData), std::align_val_t{alignof(T)});
+                throw;
+            }
             m_data = newData;
             m_capacity = newCap;
         } else {
@@ -134,7 +149,12 @@ public:
             return;
         }
         T* newData = allocate(n);
-        relocate(newData);
+        try {
+            relocate(newData);
+        } catch (...) {
+            ::operator delete(static_cast<void*>(newData), std::align_val_t{alignof(T)});
+            throw;
+        }
         m_data = newData;
         m_capacity = n;
     }
@@ -189,21 +209,36 @@ public:
     }
 
 private:
-    T* inlineData() noexcept { return std::launder(reinterpret_cast<T*>(m_inline)); }
-    const T* inlineData() const noexcept { return std::launder(reinterpret_cast<const T*>(m_inline)); }
+    T* inlineData() noexcept { return reinterpret_cast<T*>(m_inline); }
+    const T* inlineData() const noexcept { return reinterpret_cast<const T*>(m_inline); }
 
-    static T* allocate(usize n) { return static_cast<T*>(::operator new(n * sizeof(T), std::align_val_t{alignof(T)})); }
+    static T* allocate(usize n) {
+        if (n > std::numeric_limits<usize>::max() / sizeof(T)) {
+            throw std::bad_alloc();
+        }
+        return static_cast<T*>(::operator new(n * sizeof(T), std::align_val_t{alignof(T)}));
+    }
 
-    static usize growCapacity(usize minimum) noexcept { return std::max(minimum, minimum * 3 / 2 + 1); }
+    static usize growCapacity(usize minimum) noexcept {
+        const usize extra = minimum / 2 + 1;
+        return (std::numeric_limits<usize>::max() - minimum < extra) ? minimum : (minimum + extra);
+    }
 
     // 현재 원소를 newData 로 옮기고 이전 저장소를 정리한다 (크기는 그대로).
     void relocate(T* newData) {
         // 명시적 루프: GCC 13 -O2 가 std::uninitialized_move 의 memmove 를 인라인 버퍼에 대해
-        // 범위 밖 접근으로 오진(-Warray-bounds)한다. 동작은 같다.
-        for (usize i = 0; i < m_size; ++i) {
-            ::new (static_cast<void*>(newData + i)) T(std::move(m_data[i]));
-            std::destroy_at(m_data + i);
+        // 범위 밖 접근으로 오진(-Warray-bounds)한다.
+        // 모든 이동이 성공한 뒤에 이전 원소를 파괴해 예외 시 이중 소멸(UB)을 막는다.
+        usize moved = 0;
+        try {
+            for (; moved < m_size; ++moved) {
+                ::new (static_cast<void*>(newData + moved)) T(std::move_if_noexcept(m_data[moved]));
+            }
+        } catch (...) {
+            std::destroy(newData, newData + moved);
+            throw;
         }
+        std::destroy(m_data, m_data + m_size);
         releaseHeap();
     }
 

@@ -1,6 +1,8 @@
 // Windows: SetThreadDescription / GetThreadDescription (Windows 10 1607+, kernel32).
 #include <axiontela/threading/Thread.hpp>
 
+#include <memory>
+
 #include <axiontela/text/Utf16.hpp>
 
 extern "C" {
@@ -27,9 +29,11 @@ Result<std::string> currentThreadName() {
     if (hr < 0 || description == nullptr) {
         return std::unexpected(Error{ErrorCode::SystemError, "GetThreadDescription failed", {}, hr});
     }
-    std::string out = utf16::fromWide(description);
-    LocalFree(description);
-    return out;
+    struct LocalFreeDeleter {
+        void operator()(wchar_t* p) const noexcept { (void)LocalFree(p); }
+    };
+    const std::unique_ptr<wchar_t, LocalFreeDeleter> guard(description);
+    return utf16::fromWide(guard.get());
 }
 
 } // namespace axiontela::threading

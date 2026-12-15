@@ -29,19 +29,25 @@ namespace axiontela::inline AXIONTELA_ABI_NAMESPACE::utf16 {
     return out;
 }
 
-[[nodiscard]] inline std::string toUtf8(std::u16string_view s) {
+namespace detail {
+
+template <class CharT>
+[[nodiscard]] inline std::string toUtf8Units(std::basic_string_view<CharT> s) {
     std::string out;
     out.reserve(s.size());
     for (usize i = 0; i < s.size(); ++i) {
-        const char16_t u = s[i];
+        const auto u = static_cast<char16_t>(s[i]);
         if (u >= 0xD800 && u <= 0xDBFF) {
-            if (i + 1 < s.size() && s[i + 1] >= 0xDC00 && s[i + 1] <= 0xDFFF) {
-                const char32_t hi = static_cast<char32_t>(u) - 0xD800u;
-                const char32_t lo = static_cast<char32_t>(s[i + 1]) - 0xDC00u;
-                const char32_t cp = 0x10000u + (hi << 10) + lo;
-                utf8::append(out, cp);
-                ++i;
-                continue;
+            if (i + 1 < s.size()) {
+                const auto u2 = static_cast<char16_t>(s[i + 1]);
+                if (u2 >= 0xDC00 && u2 <= 0xDFFF) {
+                    const char32_t hi = static_cast<char32_t>(u) - 0xD800u;
+                    const char32_t lo = static_cast<char32_t>(u2) - 0xDC00u;
+                    const char32_t cp = 0x10000u + (hi << 10) + lo;
+                    utf8::append(out, cp);
+                    ++i;
+                    continue;
+                }
             }
             utf8::append(out, utf8::kReplacement);
         } else if (u >= 0xDC00 && u <= 0xDFFF) {
@@ -53,14 +59,20 @@ namespace axiontela::inline AXIONTELA_ABI_NAMESPACE::utf16 {
     return out;
 }
 
+} // namespace detail
+
+[[nodiscard]] inline std::string toUtf8(std::u16string_view s) {
+    return detail::toUtf8Units(s);
+}
+
 #if defined(_WIN32)
-// Windows 의 wchar_t 는 UTF-16 이다
+// Windows 의 wchar_t 는 UTF-16 이다 (엄격 별칭을 지키기 위해 wchar_t 원소를 직접 변환한다)
 [[nodiscard]] inline std::wstring toWide(std::string_view s) {
     const std::u16string u = fromUtf8(s);
     return std::wstring(u.begin(), u.end());
 }
 [[nodiscard]] inline std::string fromWide(std::wstring_view w) {
-    return toUtf8(std::u16string_view(reinterpret_cast<const char16_t*>(w.data()), w.size()));
+    return detail::toUtf8Units(w);
 }
 #endif
 

@@ -45,7 +45,7 @@ struct Quat {
 }
 [[nodiscard]] inline Quat normalize(Quat q) noexcept {
     const f32 len = std::sqrt(dot(q, q));
-    if (len <= 0.f) {
+    if (!std::isfinite(len) || len <= 0.f) {
         return Quat::identity();
     }
     return {q.x / len, q.y / len, q.z / len, q.w / len};

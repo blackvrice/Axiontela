@@ -81,7 +81,7 @@ struct Mat4 {
     return r;
 }
 
-// 여인수 전개. |det| <= epsilon 이면 nullopt
+// 부분 피벗 가우스-조던 소거. 피벗 크기 <= epsilon 이거나 비유한 원소(NaN/Inf)이면 nullopt
 [[nodiscard]] std::optional<Mat4> inverse(const Mat4& m, f32 epsilon = 1e-12f) noexcept;
 [[nodiscard]] f32 determinant(const Mat4& m) noexcept;
 

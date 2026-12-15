@@ -13,6 +13,7 @@
 #include <functional>
 #include <memory>
 #include <mutex>
+#include <type_traits>
 #include <typeindex>
 #include <unordered_map>
 #include <utility>
@@ -25,22 +26,25 @@ namespace axiontela::inline AXIONTELA_ABI_NAMESPACE {
 class EventQueue {
 public:
     template <class E>
-    [[nodiscard]] ScopedConnection subscribe(std::function<void(const E&)> handler) {
-        return signalFor<E>().connect(std::move(handler));
+    [[nodiscard]] ScopedConnection subscribe(std::function<void(const std::remove_cvref_t<E>&)> handler) {
+        using EventT = std::remove_cvref_t<E>;
+        return signalFor<EventT>().connect(std::move(handler));
     }
 
     template <class E>
     void publish(const E& event) {
-        if (auto* s = findSignal<E>()) {
+        using EventT = std::remove_cvref_t<E>;
+        if (auto* s = findSignal<EventT>()) {
             s->emit(event);
         }
     }
 
     template <class E>
     void enqueue(E event) {
-        auto boxed = std::make_shared<E>(std::move(event));
+        using EventT = std::remove_cvref_t<E>;
+        auto boxed = std::make_shared<EventT>(std::move(event));
         std::lock_guard lock(m_mutex);
-        m_pending.push_back([this, boxed] { publish<E>(*boxed); });
+        m_pending.push_back([this, boxed] { publish<EventT>(*boxed); });
     }
 
     // 지금까지 쌓인 것만 전달한다 (전달 중 enqueue 된 것은 다음 호출에서). 전달한 개수

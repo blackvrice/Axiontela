@@ -14,6 +14,7 @@
 // 스레드 안전: 없음 (스레드마다 Arena 하나).
 
 #include <cstddef>
+#include <limits>
 #include <memory_resource>
 #include <new>
 #include <type_traits>
@@ -50,6 +51,9 @@ public:
     template <class T>
     [[nodiscard]] T* allocateArray(usize count) noexcept {
         static_assert(std::is_trivially_destructible_v<T>, "Arena never runs destructors");
+        if (count > std::numeric_limits<usize>::max() / sizeof(T)) {
+            return nullptr;
+        }
         return static_cast<T*>(allocate(sizeof(T) * count, alignof(T)));
     }
 

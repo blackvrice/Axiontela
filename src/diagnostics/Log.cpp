@@ -5,37 +5,47 @@
 #include <cstdio>
 #include <mutex>
 #include <string>
+#include <utility>
 
 namespace axiontela::inline AXIONTELA_ABI_NAMESPACE::log {
 namespace {
 
 std::atomic<Level> g_level{Level::Info};
-std::mutex g_mutex; // owner: 모든 스레드. 싱크 호출과 교체를 직렬화한다.
-Sink g_sink;        // 비어 있으면 기본 싱크
 
-// 최근 줄 고리 (g_mutex 아래). g_next = 다음에 쓸 자리, g_count = 찬 칸 수
-std::array<std::string, kRecentLines> g_recent;
-std::size_t g_next = 0;
-std::size_t g_count = 0;
-std::uint64_t g_total = 0; // 남긴 줄의 누계 (recentTotal)
+// 정적 소멸 순서(SDOF)로 인한 Use-After-Free 를 막기 위해 의도적 비파괴 싱글턴으로 보관한다.
+struct LoggerState {
+    std::mutex mutex; // owner: 모든 스레드. 싱크 호출과 교체를 직렬화한다.
+    Sink sink;        // 비어 있으면 기본 싱크
 
-void remember(Level level, std::string_view category, std::string_view message) {
+    // 최근 줄 고리 (mutex 아래). next = 다음에 쓸 자리, count = 찬 칸 수
+    std::array<std::string, kRecentLines> recent;
+    std::size_t next = 0;
+    std::size_t count = 0;
+    std::uint64_t total = 0; // 남긴 줄의 누계 (recentTotal)
+};
+
+LoggerState& state() {
+    static auto* s = new LoggerState{};
+    return *s;
+}
+
+void remember(LoggerState& s, Level level, std::string_view category, std::string_view message) {
     std::string line = std::format("[{}] [{}] {}", levelName(level), category, message);
     if (line.size() > kRecentLineBytes) {
         line.resize(kRecentLineBytes);
     }
-    g_recent[g_next] = std::move(line);
-    g_next = (g_next + 1) % kRecentLines;
-    g_count = g_count < kRecentLines ? g_count + 1 : kRecentLines;
-    ++g_total;
+    s.recent[s.next] = std::move(line);
+    s.next = (s.next + 1) % kRecentLines;
+    s.count = s.count < kRecentLines ? s.count + 1 : kRecentLines;
+    ++s.total;
 }
 
-std::vector<std::string> copyRecent() {
+std::vector<std::string> copyRecent(const LoggerState& s) {
     std::vector<std::string> out;
-    out.reserve(g_count);
-    const std::size_t first = (g_next + kRecentLines - g_count) % kRecentLines;
-    for (std::size_t i = 0; i < g_count; ++i) {
-        out.push_back(g_recent[(first + i) % kRecentLines]);
+    out.reserve(s.count);
+    const std::size_t first = (s.next + kRecentLines - s.count) % kRecentLines;
+    for (std::size_t i = 0; i < s.count; ++i) {
+        out.push_back(s.recent[(first + i) % kRecentLines]);
     }
     return out;
 }
@@ -79,33 +89,46 @@ Level level() noexcept {
 }
 
 void setSink(Sink sink) {
-    std::lock_guard lock(g_mutex);
-    g_sink = std::move(sink);
+    // 이전 Sink 가 캡처한 객체의 소멸자에서 다시 log 를 호출할 때 재진입 데드락이 나지 않게 락 밖에서 파괴한다.
+    Sink previous;
+    {
+        auto& s = state();
+        std::lock_guard lock(s.mutex);
+        previous = std::exchange(s.sink, std::move(sink));
+    }
 }
 
 void write(Level level, std::string_view category, std::string_view message) {
-    std::lock_guard lock(g_mutex);
-    remember(level, category, message);
-    if (g_sink) {
-        g_sink(level, category, message);
+    auto& s = state();
+    std::lock_guard lock(s.mutex);
+    remember(s, level, category, message);
+    if (s.sink) {
+        s.sink(level, category, message);
     } else {
         defaultSink(level, category, message);
     }
 }
 
 std::vector<std::string> recentLines() {
-    std::lock_guard lock(g_mutex);
-    return copyRecent();
+    auto& s = state();
+    std::lock_guard lock(s.mutex);
+    return copyRecent(s);
 }
 
 std::uint64_t recentTotal() {
-    std::lock_guard lock(g_mutex);
-    return g_total;
+    auto& s = state();
+    std::lock_guard lock(s.mutex);
+    return s.total;
 }
 
 std::vector<std::string> recentLinesForCrash() {
-    std::unique_lock lock(g_mutex, std::try_to_lock);
-    return copyRecent(); // 잠금을 못 잡았어도 읽는다 — 충돌 뒤에는 다른 쓰기가 거의 없다
+    auto& s = state();
+    std::unique_lock lock(s.mutex, std::try_to_lock);
+    if (!lock.owns_lock()) {
+        // 락을 잡지 못한 상태에서 std::string 버퍼를 읽으면 데이터 레이스(UB)가 되므로 안전하게 비워서 반환한다.
+        return {};
+    }
+    return copyRecent(s);
 }
 
 } // namespace axiontela::log

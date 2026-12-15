@@ -38,6 +38,9 @@ inline void append(std::string& out, char32_t cp) {
 
 // s[pos] 에서 코드 포인트 하나를 읽고 pos 를 넘긴다. 잘못된 바이트열은 1바이트를 소비하고 U+FFFD.
 [[nodiscard]] inline char32_t decodeNext(std::string_view s, usize& pos) noexcept {
+    if (pos >= s.size()) {
+        return kReplacement;
+    }
     const auto byte = [&](usize i) { return static_cast<u8>(s[i]); };
     const u8 b0 = byte(pos);
     usize len = 0;

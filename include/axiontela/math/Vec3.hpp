@@ -58,10 +58,10 @@ constexpr Vec3 operator*(f32 s, Vec3 v) noexcept {
 [[nodiscard]] inline f32 length(Vec3 v) noexcept {
     return std::sqrt(lengthSquared(v));
 }
-// 길이 0 이면 0 벡터를 돌려준다 (NaN 을 만들지 않는다)
+// 길이 0 또는 비유한(Inf/NaN)이면 0 벡터를 돌려준다 (NaN 을 만들지 않는다)
 [[nodiscard]] inline Vec3 normalize(Vec3 v) noexcept {
     const f32 len = length(v);
-    return len > 0.f ? v / len : Vec3{};
+    return (std::isfinite(len) && len > 0.f) ? v / len : Vec3{};
 }
 [[nodiscard]] constexpr Vec3 lerp(Vec3 a, Vec3 b, f32 t) noexcept {
     return a + (b - a) * t;

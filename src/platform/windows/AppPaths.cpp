@@ -1,8 +1,8 @@
 // windows 구현 — CMake 가 windows 대상에서만 컴파일한다 (src/platform/windows/).
 #include <axiontela/platform/AppPaths.hpp>
+#include <axiontela/platform/PlatformInfo.hpp>
 
 #include <cstdint>
-#include <cstdlib>
 #include <string>
 #include <system_error>
 #include <vector>
@@ -18,29 +18,21 @@ namespace fs = std::filesystem;
 
 namespace {
 
-std::string env(const char* name) {
-#ifdef _MSC_VER
-#pragma warning(push)
-#pragma warning(disable : 4996) // getenv — 읽기만
-#endif
-    const char* v = std::getenv(name);
-#ifdef _MSC_VER
-#pragma warning(pop)
-#endif
-    return v != nullptr ? std::string(v) : std::string();
+fs::path pathFromUtf8(std::string_view s) {
+    return fs::path(std::u8string(s.begin(), s.end()));
 }
 
 } // namespace
 
 fs::path userConfigDir(std::string_view appName, std::string_view overrideEnv) {
-    const fs::path app = fs::path(std::u8string(appName.begin(), appName.end()));
+    const fs::path app = pathFromUtf8(appName);
     if (!overrideEnv.empty()) {
-        if (const std::string d = env(std::string(overrideEnv).c_str()); !d.empty()) {
-            return fs::path(d);
+        if (const auto d = environmentVariable(overrideEnv); d && !d->empty()) {
+            return pathFromUtf8(*d);
         }
     }
-    if (const std::string d = env("APPDATA"); !d.empty()) {
-        return fs::path(d) / app;
+    if (const auto d = environmentVariable("APPDATA"); d && !d->empty()) {
+        return pathFromUtf8(*d) / app;
     }
     std::error_code ec;
     fs::path fallback = app;

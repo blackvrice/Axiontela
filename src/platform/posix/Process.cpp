@@ -1,6 +1,7 @@
 // posix 구현 — CMake 가 posix 대상에서만 컴파일한다 (src/platform/posix/).
 #include <axiontela/platform/Process.hpp>
 
+#include <algorithm>
 #include <chrono>
 #include <format>
 #include <limits>
@@ -32,6 +33,8 @@ Expected<ProcessResult> runProcess(std::span<const std::string> argv, const std:
     if (pipe(fds) != 0) {
         return makeError(ErrorCode::IoError, "파이프를 만들 수 없다");
     }
+    (void)fcntl(fds[0], F_SETFD, FD_CLOEXEC);
+    (void)fcntl(fds[1], F_SETFD, FD_CLOEXEC);
     posix_spawn_file_actions_t actions;
     posix_spawn_file_actions_init(&actions);
     posix_spawn_file_actions_adddup2(&actions, fds[1], STDOUT_FILENO);
@@ -59,16 +62,25 @@ Expected<ProcessResult> runProcess(std::span<const std::string> argv, const std:
         return makeError(ErrorCode::IoError, std::format("'{}' 를 띄울 수 없다: {}", argv[0], std::strerror(rc)));
     }
     char buf[4096];
-    ssize_t got = 0;
-    while ((got = read(fds[0], buf, sizeof(buf))) > 0) {
-        if (result.output.size() < maxOutputBytes) {
-            result.output.append(buf, static_cast<usize>(got));
+    for (;;) {
+        const ssize_t got = read(fds[0], buf, sizeof(buf));
+        if (got > 0) {
+            if (result.output.size() < maxOutputBytes) {
+                const usize remaining = maxOutputBytes - result.output.size();
+                result.output.append(buf, std::min(static_cast<usize>(got), remaining));
+            }
+            continue;
         }
+        if (got < 0 && errno == EINTR) {
+            continue;
+        }
+        break;
     }
     close(fds[0]);
     int status = 0;
-    waitpid(pid, &status, 0);
-    result.exitCode = WIFEXITED(status) ? WEXITSTATUS(status) : 128;
+    while (waitpid(pid, &status, 0) < 0 && errno == EINTR) {
+    }
+    result.exitCode = WIFEXITED(status) ? WEXITSTATUS(status) : 128 + (WIFSIGNALED(status) ? WTERMSIG(status) : 0);
     return result;
 }
 
@@ -84,7 +96,8 @@ struct ChildProcess::Impl {
                 kill(pid, SIGKILL);
             }
             int status = 0;
-            waitpid(pid, &status, 0);
+            while (waitpid(pid, &status, 0) < 0 && errno == EINTR) {
+            }
         }
     }
 };
@@ -93,6 +106,9 @@ ChildProcess::ChildProcess(std::unique_ptr<Impl> impl) : m_impl(std::move(impl))
 ChildProcess::~ChildProcess() = default;
 
 std::optional<int> ChildProcess::poll() {
+    if (!m_impl) {
+        return std::nullopt;
+    }
     if (!m_impl->exit) {
         int status = 0;
         if (waitpid(m_impl->pid, &status, WNOHANG) == m_impl->pid) {
@@ -103,6 +119,9 @@ std::optional<int> ChildProcess::poll() {
 }
 
 void ChildProcess::terminate() {
+    if (!m_impl) {
+        return;
+    }
     if (!poll()) {
         // 그룹 전체 — IDE 터미널의 sh -c … 가 띄운 자손까지 (PR #1 리뷰). 그룹을 만들지 못했으면 그 프로세스만
         if (kill(-m_impl->pid, SIGTERM) != 0) {
@@ -112,6 +131,9 @@ void ChildProcess::terminate() {
 }
 
 bool ChildProcess::waitFor(u32 ms) {
+    if (!m_impl) {
+        return false;
+    }
     const auto until = std::chrono::steady_clock::now() + std::chrono::milliseconds(ms);
     while (!poll() && std::chrono::steady_clock::now() < until) {
         std::this_thread::sleep_for(std::chrono::milliseconds(5));
@@ -120,7 +142,7 @@ bool ChildProcess::waitFor(u32 ms) {
 }
 
 u64 ChildProcess::pid() const noexcept {
-    return static_cast<u64>(m_impl->pid);
+    return m_impl ? static_cast<u64>(m_impl->pid) : 0;
 }
 
 Expected<std::unique_ptr<ChildProcess>> spawnProcess(std::span<const std::string> argv, const SpawnOptions& options) {

@@ -13,9 +13,15 @@
 namespace axiontela::inline AXIONTELA_ABI_NAMESPACE {
 
 Result<DynamicLibrary> DynamicLibrary::open(const std::filesystem::path& path) {
-    // LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR: 플러그인 폴더의 의존 DLL 을 찾는다 (절대 경로일 때만 의미)
-    const DWORD flags = path.is_absolute() ? (LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_DEFAULT_DIRS) : 0;
-    HMODULE module = LoadLibraryExW(path.c_str(), nullptr, flags);
+    if (path.empty()) {
+        return makeError(ErrorCode::InvalidArgument, "library path is empty");
+    }
+    // LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR 은 백슬래시(\)만 허용하므로 preferred 구분자로 정규화한다.
+    std::filesystem::path nativePath = path;
+    nativePath.make_preferred();
+    const DWORD flags =
+        nativePath.is_absolute() ? (LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_DEFAULT_DIRS) : 0;
+    HMODULE module = LoadLibraryExW(nativePath.c_str(), nullptr, flags);
     if (module == nullptr) {
         const DWORD err = GetLastError();
         const std::error_code ec(static_cast<int>(err), std::system_category());
@@ -36,6 +42,9 @@ std::string DynamicLibrary::fileName(std::string_view baseName) {
 }
 
 Result<void*> DynamicLibrary::symbol(const char* name) const {
+    if (name == nullptr || name[0] == '\0') {
+        return makeError(ErrorCode::InvalidArgument, "symbol name is empty");
+    }
     if (m_handle == nullptr) {
         return makeError(ErrorCode::InvalidArgument, "library is not open", name);
     }
@@ -51,6 +60,7 @@ void DynamicLibrary::close() noexcept {
         FreeLibrary(static_cast<HMODULE>(m_handle));
         m_handle = nullptr;
     }
+    m_path.clear();
 }
 
 } // namespace axiontela

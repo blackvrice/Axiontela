@@ -68,16 +68,26 @@ std::string_view architectureName(Architecture arch) noexcept {
 
 std::optional<std::string> environmentVariable(std::string_view name) {
 #if defined(_WIN32)
-    // getenv 는 ANSI 코드 페이지라 한글 값이 깨진다 — W 함수로 읽는다
+    // getenv 는 ANSI 코드 페이지라 한글 값이 깨진다 — W 함수로 읽는다.
+    // 다른 스레드가 환경 변수를 동시에 바꿀 수 있으므로 버퍼가 부족하면 재시도한다.
     const std::wstring wname = utf16::toWide(name);
-    const unsigned long needed = GetEnvironmentVariableW(wname.c_str(), nullptr, 0);
+    unsigned long needed = GetEnvironmentVariableW(wname.c_str(), nullptr, 0);
     if (needed == 0) {
         return std::nullopt; // 없음 (빈 값이면 needed == 1)
     }
-    std::wstring value(needed, L'\0');
-    const unsigned long written = GetEnvironmentVariableW(wname.c_str(), value.data(), needed);
-    value.resize(written);
-    return utf16::fromWide(value);
+    for (int attempt = 0; attempt < 4; ++attempt) {
+        std::wstring value(needed, L'\0');
+        const unsigned long written = GetEnvironmentVariableW(wname.c_str(), value.data(), needed);
+        if (written == 0) {
+            return std::nullopt;
+        }
+        if (written < needed) {
+            value.resize(written);
+            return utf16::fromWide(value);
+        }
+        needed = written;
+    }
+    return std::nullopt;
 #else
     const char* v = std::getenv(std::string(name).c_str());
     if (v == nullptr) {

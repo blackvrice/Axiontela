@@ -27,8 +27,22 @@ void JobGroup::done() {
 JobSystem::JobSystem(u32 workers) {
     const u32 n = std::min(workers, kMaxWorkers);
     m_threads.reserve(n);
-    for (u32 i = 0; i < n; ++i) {
-        m_threads.emplace_back([this] { workerLoop(); });
+    try {
+        for (u32 i = 0; i < n; ++i) {
+            m_threads.emplace_back([this] { workerLoop(); });
+        }
+    } catch (...) {
+        {
+            std::lock_guard lock(m_mutex);
+            m_stop = true;
+        }
+        m_cv.notify_all();
+        for (std::thread& t : m_threads) {
+            if (t.joinable()) {
+                t.join();
+            }
+        }
+        throw;
     }
 }
 
@@ -48,10 +62,11 @@ void JobSystem::submit(JobGroup& group, std::function<void()> job) {
         job(); // Worker 0 개: 그 자리에서 (D5 의 기준 실행)
         return;
     }
-    group.add();
     {
         std::lock_guard lock(m_mutex);
+        // push_back 이 실패(bad_alloc)해도 m_pending 이 남지 않도록 성공 직후 잠금 안에서 add() 한다.
         m_queue.push_back(Task{&group, std::move(job)});
+        group.add();
     }
     m_cv.notify_one();
 }

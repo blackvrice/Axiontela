@@ -46,9 +46,15 @@ public:
         if (key >= m_sparse.size()) {
             m_sparse.resize(static_cast<usize>(key) + 1, kInvalidKey);
         }
-        m_sparse[key] = static_cast<u32>(m_dense.size());
+        const u32 index = static_cast<u32>(m_dense.size());
         m_dense.push_back(key);
-        m_values.emplace_back(std::forward<Args>(args)...);
+        try {
+            m_values.emplace_back(std::forward<Args>(args)...);
+        } catch (...) {
+            m_dense.pop_back();
+            throw;
+        }
+        m_sparse[key] = index;
         return m_values.back();
     }
     T& insert(u32 key, const T& value) { return emplace(key, value); }
@@ -63,8 +69,8 @@ public:
         const u32 last = static_cast<u32>(m_dense.size() - 1);
         if (index != last) {
             const u32 movedKey = m_dense[last];
-            m_dense[index] = movedKey;
             m_values[index] = std::move(m_values[last]);
+            m_dense[index] = movedKey;
             m_sparse[movedKey] = index;
         }
         m_dense.pop_back();

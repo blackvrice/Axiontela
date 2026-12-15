@@ -32,12 +32,12 @@ public:
     using size_type = usize;
 
     RingBuffer() noexcept = default;
-    RingBuffer(const RingBuffer& other) {
+    RingBuffer(const RingBuffer& other) : RingBuffer() {
         for (const T& v : other) {
             pushBack(v);
         }
     }
-    RingBuffer(RingBuffer&& other) noexcept(std::is_nothrow_move_constructible_v<T>) {
+    RingBuffer(RingBuffer&& other) noexcept(std::is_nothrow_move_constructible_v<T>) : RingBuffer() {
         for (T& v : other) {
             pushBack(std::move(v));
         }
@@ -75,7 +75,7 @@ public:
         if (full()) {
             return false;
         }
-        ::new (static_cast<void*>(slot(physical(m_size)))) T(std::forward<Args>(args)...);
+        ::new (static_cast<void*>(rawSlot(physical(m_size)))) T(std::forward<Args>(args)...);
         ++m_size;
         return true;
     }
@@ -86,7 +86,15 @@ public:
     template <class... Args>
     T& emplaceOverwrite(Args&&... args) {
         if (full()) {
-            popFront();
+            if constexpr (std::is_move_constructible_v<T>) {
+                // args 가 front() 를 참조할 수 있으므로(rb.pushOverwrite(rb.front())) 먼저 임시 객체를 만든 뒤 제거한다.
+                T temp(std::forward<Args>(args)...);
+                dropFront();
+                (void)tryEmplace(std::move(temp));
+                return back();
+            } else {
+                dropFront();
+            }
         }
         (void)tryEmplace(std::forward<Args>(args)...);
         return back();
@@ -165,7 +173,9 @@ public:
             ++m_index;
             return copy;
         }
-        friend bool operator==(const Iterator& a, const Iterator& b) noexcept { return a.m_index == b.m_index; }
+        friend bool operator==(const Iterator& a, const Iterator& b) noexcept {
+            return a.m_owner == b.m_owner && a.m_index == b.m_index;
+        }
 
     private:
         Owner* m_owner = nullptr;
@@ -183,7 +193,8 @@ private:
         return next >= N ? next - N : next;
     }
     usize physical(usize logical) const noexcept { return advance(m_head, logical); }
-    T* slot(usize i) noexcept { return std::launder(reinterpret_cast<T*>(m_storage + i * sizeof(T))); }
+    T* rawSlot(usize i) noexcept { return reinterpret_cast<T*>(m_storage + i * sizeof(T)); }
+    T* slot(usize i) noexcept { return std::launder(rawSlot(i)); }
     const T* slot(usize i) const noexcept {
         return std::launder(reinterpret_cast<const T*>(m_storage + i * sizeof(T)));
     }

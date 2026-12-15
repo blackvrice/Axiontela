@@ -64,6 +64,9 @@ void Sha256::block(const u8* p) noexcept {
 }
 
 void Sha256::update(std::span<const u8> bytes) noexcept {
+    if (bytes.empty()) {
+        return;
+    }
     m_length += bytes.size();
     usize i = 0;
     if (m_buffered > 0) {

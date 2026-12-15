@@ -86,6 +86,12 @@ public:
     Signal& operator=(Signal&&) noexcept = default;
 
     [[nodiscard]] Connection connect(Slot slot) {
+        if (!slot) {
+            return {};
+        }
+        if (!m_state) {
+            m_state = std::make_shared<State>();
+        }
         State& s = *m_state;
         const u64 id = ++s.nextId;
         // emit 중에는 slots 를 키우지 않는다 — 실행 중인 std::function 이 재할당으로 옮겨지면 미정의 동작
@@ -94,20 +100,33 @@ public:
     }
 
     void emit(Args... args) {
-        State& s = *m_state;
+        // 슬롯 실행 중 이 Signal 이 파괴되어도 State 수명을 보장하기 위해 로컬 shared_ptr 을 잡는다.
+        auto state = m_state;
+        if (!state) {
+            return;
+        }
+        State& s = *state;
         ++s.emitDepth;
+        struct EmitGuard {
+            State& st;
+            ~EmitGuard() {
+                --st.emitDepth;
+                if (st.emitDepth == 0) {
+                    st.settle();
+                }
+            }
+        } guard{s};
         for (usize i = 0; i < s.slots.size(); ++i) { // emit 중 slots 크기는 바뀌지 않는다
             if (s.slots[i].id != 0) {
                 s.slots[i].fn(args...);
             }
         }
-        --s.emitDepth;
-        if (s.emitDepth == 0) {
-            s.settle();
-        }
     }
 
     void disconnectAll() noexcept {
+        if (!m_state) {
+            return;
+        }
         for (auto& e : m_state->slots) {
             e.id = 0;
         }
@@ -121,6 +140,9 @@ public:
     }
 
     [[nodiscard]] usize slotCount() const noexcept {
+        if (!m_state) {
+            return 0;
+        }
         usize n = 0;
         for (const auto& e : m_state->slots) {
             n += e.id != 0 ? 1u : 0u;

@@ -64,7 +64,15 @@ public:
     template <class... Args>
     [[nodiscard]] T* create(Args&&... args) {
         void* p = m_pool.allocate();
-        return p != nullptr ? ::new (p) T(std::forward<Args>(args)...) : nullptr;
+        if (p == nullptr) {
+            return nullptr;
+        }
+        try {
+            return ::new (p) T(std::forward<Args>(args)...);
+        } catch (...) {
+            m_pool.deallocate(p);
+            throw;
+        }
     }
     void destroy(T* object) noexcept {
         if (object != nullptr) {

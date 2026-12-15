@@ -100,14 +100,14 @@ public:
         for (int i = 0; i < 4; ++i) {
             v |= static_cast<u32>(u8v()) << (8 * i);
         }
-        return v;
+        return m_error ? 0 : v;
     }
     [[nodiscard]] u64 fixed64() noexcept {
         u64 v = 0;
         for (int i = 0; i < 8; ++i) {
             v |= static_cast<u64>(u8v()) << (8 * i);
         }
-        return v;
+        return m_error ? 0 : v;
     }
     [[nodiscard]] f32 f32le() noexcept { return std::bit_cast<f32>(fixed32()); }
     [[nodiscard]] f64 f64le() noexcept { return std::bit_cast<f64>(fixed64()); }

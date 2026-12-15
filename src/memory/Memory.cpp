@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <cstring>
+#include <limits>
 
 #include <axiontela/diagnostics/Assert.hpp>
 
@@ -67,23 +68,36 @@ bool Arena::addBlock(usize minimum) noexcept {
 
 void* Arena::allocate(usize bytes, usize alignment) noexcept {
     AXIONTELA_ASSERT(isPowerOfTwo(alignment), "alignment must be a power of two");
+    if (!isPowerOfTwo(alignment)) {
+        return nullptr;
+    }
     if (bytes == 0) {
         bytes = 1;
     }
-    // 지금 블록 → 이미 있는 다음 블록들 (rewind 로 남은 것) → 새 블록
+    if (bytes > std::numeric_limits<usize>::max() - alignment) {
+        return nullptr;
+    }
+    // 지금 블록 → 이미 있는 다음 블록들 (rewind 로 남은 것) → 새 블록.
+    // 실패(OOM) 시 기존 m_current/m_offset 이 손상되지 않게 로컬 커서로 먼저 탐색한다.
+    usize cur = m_current;
+    usize off = m_offset;
     while (m_blockCount > 0) {
-        Block& b = m_blocks[m_current];
-        const auto base = reinterpret_cast<std::uintptr_t>(b.data);
-        const usize aligned = alignUp(static_cast<usize>(base) + m_offset, alignment) - static_cast<usize>(base);
-        if (aligned + bytes <= b.size) {
-            m_offset = aligned + bytes;
-            return b.data + aligned;
+        Block& b = m_blocks[cur];
+        const auto base = static_cast<usize>(reinterpret_cast<std::uintptr_t>(b.data));
+        const usize addr = base + off;
+        if (addr <= std::numeric_limits<usize>::max() - (alignment - 1)) {
+            const usize aligned = alignUp(addr, alignment) - base;
+            if (aligned <= b.size && bytes <= b.size - aligned) {
+                m_current = cur;
+                m_offset = aligned + bytes;
+                return b.data + aligned;
+            }
         }
-        if (m_current + 1 >= m_blockCount) {
+        if (cur + 1 >= m_blockCount) {
             break;
         }
-        ++m_current;
-        m_offset = 0;
+        ++cur;
+        off = 0;
     }
     if (!addBlock(bytes + alignment)) {
         return nullptr;
@@ -91,14 +105,17 @@ void* Arena::allocate(usize bytes, usize alignment) noexcept {
     m_current = m_blockCount - 1;
     m_offset = 0;
     Block& b = m_blocks[m_current];
-    const auto base = reinterpret_cast<std::uintptr_t>(b.data);
-    const usize aligned = alignUp(static_cast<usize>(base), alignment) - static_cast<usize>(base);
+    const auto base = static_cast<usize>(reinterpret_cast<std::uintptr_t>(b.data));
+    const usize aligned = alignUp(base, alignment) - base;
     m_offset = aligned + bytes;
     return b.data + aligned;
 }
 
 void Arena::rewind(Marker marker) noexcept {
-    AXIONTELA_ASSERT(m_blockCount == 0 || marker.block < m_blockCount, "Arena marker from another arena");
+    AXIONTELA_ASSERT(
+        (m_blockCount == 0 && marker.block == 0 && marker.offset == 0) ||
+            (marker.block < m_blockCount && marker.offset <= m_blocks[marker.block].size),
+        "Arena marker is invalid or from another arena");
     m_current = marker.block;
     m_offset = marker.offset;
 }
@@ -158,6 +175,9 @@ Pool::~Pool() {
 }
 
 bool Pool::grow() noexcept {
+    if (m_blockSize > (std::numeric_limits<usize>::max() - m_headerBytes) / m_blocksPerChunk) {
+        return false;
+    }
     const usize chunkBytes = m_headerBytes + m_blockSize * m_blocksPerChunk;
     std::byte* memory = nullptr;
     try {
@@ -208,9 +228,9 @@ void* TrackingResource::do_allocate(usize bytes, usize alignment) {
 }
 
 void TrackingResource::do_deallocate(void* p, usize bytes, usize alignment) {
-    m_upstream->deallocate(p, bytes, alignment);
     m_inUse.fetch_sub(bytes, std::memory_order_relaxed);
     m_deallocations.fetch_add(1, std::memory_order_relaxed);
+    m_upstream->deallocate(p, bytes, alignment);
 }
 
 AllocationStats TrackingResource::stats() const noexcept {

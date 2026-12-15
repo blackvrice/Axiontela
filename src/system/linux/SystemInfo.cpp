@@ -61,6 +61,10 @@ CpuInfo cpuInfo() {
     std::ifstream in("/proc/cpuinfo");
     std::string text;
     while (std::getline(in, text)) {
+        if (text.empty()) {
+            physicalId.clear();
+            continue;
+        }
         if (text.starts_with("physical id")) {
             physicalId = valueAfterColon(text);
         } else if (text.starts_with("core id")) {

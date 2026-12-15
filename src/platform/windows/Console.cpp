@@ -38,6 +38,9 @@ std::vector<std::string> utf8Arguments(int argc, char** argv) {
         }
         // 개수가 다르면(런처가 바꾼 명령줄 등) argv 를 믿는다
     }
+    if (argc <= 0 || argv == nullptr) {
+        return {};
+    }
     return {argv, argv + argc};
 }
 
