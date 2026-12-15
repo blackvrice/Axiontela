@@ -47,6 +47,18 @@ public:
         return true;
     }
 
+    template <class... Args>
+    bool tryEmplace(Args&&... args) {
+        const usize head = m_head.load(std::memory_order_relaxed);
+        const usize next = (head + 1) & (N - 1);
+        if (next == m_tail.load(std::memory_order_acquire)) {
+            return false;
+        }
+        m_slots[head] = T(std::forward<Args>(args)...);
+        m_head.store(next, std::memory_order_release);
+        return true;
+    }
+
     [[nodiscard]] std::optional<T> tryPop() {
         const usize tail = m_tail.load(std::memory_order_relaxed);
         if (tail == m_head.load(std::memory_order_acquire)) {
@@ -64,6 +76,7 @@ public:
         return (head - tail) & (N - 1);
     }
     [[nodiscard]] bool emptyApprox() const noexcept { return sizeApprox() == 0; }
+    [[nodiscard]] bool fullApprox() const noexcept { return sizeApprox() == capacity(); }
 
 private:
     alignas(kCacheLineSize) std::atomic<usize> m_head{0}; // 생산자가 쓴다
