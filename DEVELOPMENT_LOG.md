@@ -200,6 +200,7 @@ Sandbox 통합 브랜치를 `E:\axiontela-verify\sandbox-{off,on}` 에 Windows M
 **무엇을 · 왜**
 - 정적 라이브러리를 기본으로 PIC 로 빌드한다. 공개된 Linux 0.1.0 패키지는 PIC 가 아니라 Computoryta · Semantoryta 의 공유 라이브러리에 링크할 수 없었다.
 - macOS `setCurrentThreadPriority` 가 `setpriority(PRIO_PROCESS, 0)` 으로 프로세스 전체를 바꾸던 것을 `pthread_setschedparam` 으로 바꿨다 (호출한 스레드만).
+- CI 의 TSan 이 찾은 기존 경합 수정: 워커 안의 중첩 `JobGroup::wait()` 와 `TaskGraph::run()` 이 마지막 작업이 뮤텍스를 놓기 전에 돌아와, 호출자가 파괴한 객체를 건드릴 수 있었다.
 - 테스트: 스레드 하나의 우선순위를 낮춰도 나머지가 그대로인지 (POSIX), 소비자의 공유 라이브러리에 패키지를 링크하는지 (`tests/consumer/shared.cpp`).
 
 **검증 (Windows 11 x64, MSVC 19.44)**

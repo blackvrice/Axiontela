@@ -30,6 +30,8 @@ void JobGroup::wait() {
                 std::this_thread::yield();
             }
         }
+        // 카운트가 0 이어도 마지막 done() 은 아직 잠금을 쥐고 있을 수 있다. 호출자가 곧 그룹을 파괴하므로 풀릴 때까지 기다린다.
+        std::lock_guard lock(m_mutex);
         return;
     }
     std::unique_lock lock(m_mutex);

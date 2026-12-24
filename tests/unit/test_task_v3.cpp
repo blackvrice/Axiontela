@@ -50,6 +50,37 @@ TEST_SUITE("task_v3") {
         jobs.shutdown(); // 중복 호출 안전
     }
 
+    // The waiter destroys the group / graph state right after waiting. Repeated so that ASan and TSan catch
+    // a worker that still touches it.
+    TEST_CASE("state is not touched after a nested wait or a graph run returns") {
+        JobSystem jobs(4);
+        std::atomic<int> done{0};
+        JobGroup outer;
+        for (int i = 0; i < 2000; ++i) {
+            jobs.submit(outer, [&] {
+                JobGroup inner;
+                for (int k = 0; k < 3; ++k) {
+                    jobs.submit(inner, [&] { done.fetch_add(1, std::memory_order_relaxed); });
+                }
+                inner.wait();
+            });
+        }
+        outer.wait();
+        CHECK(done.load() == 6000);
+
+        done = 0;
+        TaskGraph graph;
+        for (int k = 0; k < 3; ++k) {
+            (void)graph.addNode([&] { done.fetch_add(1, std::memory_order_relaxed); });
+        }
+        int succeeded = 0;
+        for (int i = 0; i < 1000; ++i) {
+            succeeded += graph.run(jobs).has_value() ? 1 : 0;
+        }
+        CHECK(succeeded == 1000);
+        CHECK(done.load() == 3000);
+    }
+
     TEST_CASE("parallelReduce and parallelTransform produce deterministic results") {
         constexpr usize kN = 10000;
         std::vector<u64> input(kN);

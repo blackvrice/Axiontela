@@ -436,8 +436,9 @@ public:
                                 scheduleNode(next);
                             }
                         }
+                        // 잠금 안에서 줄인다: 밖에서 줄이면 run() 이 먼저 돌아가 이 RunState 를 파괴할 수 있다
+                        std::lock_guard lock(doneMutex);
                         if (remainingNodes.fetch_sub(1, std::memory_order_acq_rel) == 1) {
-                            std::lock_guard lock(doneMutex);
                             doneCv.notify_all();
                         }
                     },
