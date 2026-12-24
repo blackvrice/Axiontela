@@ -20,6 +20,11 @@ option(AXIONTELA_ENABLE_TSAN "Build with ThreadSanitizer (GCC/Clang, not with AS
 # - POSIX: 기본 가시성. 모든 코드는 PIC.
 # - 실행 파일 · DLL 은 한 폴더 (bin/) 에 모아 테스트가 DLL 을 찾게 한다.
 # 동적 라이브러리 바이너리 패키지 (manifest libraryType=shared) 는 [계획] — tools/package.cmake 는 정적만 만든다.
+# 정적 라이브러리도 PIC 가 기본이다: 소비자가 자기 공유 라이브러리 (.so) 에 넣을 수 있어야 한다.
+# 끄려면 -DCMAKE_POSITION_INDEPENDENT_CODE=OFF (정적 빌드에서만).
+if(NOT DEFINED CMAKE_POSITION_INDEPENDENT_CODE)
+    set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+endif()
 if(BUILD_SHARED_LIBS)
     set(CMAKE_WINDOWS_EXPORT_ALL_SYMBOLS ON)
     set(CMAKE_POSITION_INDEPENDENT_CODE ON)

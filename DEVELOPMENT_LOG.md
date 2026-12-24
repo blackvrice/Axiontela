@@ -194,3 +194,16 @@ Sandbox 통합 브랜치를 `E:\axiontela-verify\sandbox-{off,on}` 에 Windows M
 
 **남은 일**
 - 다음 버전: **v0.4.0 — IO & Platform** (`docs/roadmap/VERSION_ROADMAP.md`).
+
+## 2026-12-24 — PIC 기본 빌드 · macOS 스레드 우선순위 수정
+
+**무엇을 · 왜**
+- 정적 라이브러리를 기본으로 PIC 로 빌드한다. 공개된 Linux 0.1.0 패키지는 PIC 가 아니라 Computoryta · Semantoryta 의 공유 라이브러리에 링크할 수 없었다.
+- macOS `setCurrentThreadPriority` 가 `setpriority(PRIO_PROCESS, 0)` 으로 프로세스 전체를 바꾸던 것을 `pthread_setschedparam` 으로 바꿨다 (호출한 스레드만).
+- 테스트: 스레드 하나의 우선순위를 낮춰도 나머지가 그대로인지 (POSIX), 소비자의 공유 라이브러리에 패키지를 링크하는지 (`tests/consumer/shared.cpp`).
+
+**검증 (Windows 11 x64, MSVC 19.44)**
+- `windows-msvc` Debug · Release ctest 19/19, 패키지 + `tools/test_consumer.cmake` 통과. 바뀐 POSIX 코드는 로컬에서 돌릴 수 없어 CI (Linux · macOS) 로 확인한다.
+
+**남은 일**
+- 이 수정이 든 패키지는 아직 릴리스하지 않았다.

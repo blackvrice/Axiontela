@@ -208,7 +208,7 @@ axiontela::threading::SpscQueue<Msg, 1024> q;  q.tryPush(m);  while (auto x = q.
 ```
 
 - 표준에 있는 것 (`std::thread` · `std::mutex` · `std::atomic` · `std::jthread`) 은 그대로 쓴다. 여기에는 표준에 없는 것만 둔다.
-- 스레드 제어: `setCurrentThreadName` / `currentThreadName`, `setCurrentThreadAffinity(u64 mask)` (Windows · Linux 지원, macOS `ErrorCode::Unsupported`), `setCurrentThreadPriority(ThreadPriority)`, `currentThreadId()`, `hardwareThreads()`, `cpuRelax()`.
+- 스레드 제어: `setCurrentThreadName` / `currentThreadName`, `setCurrentThreadAffinity(u64 mask)` (Windows · Linux 지원, macOS `ErrorCode::Unsupported`), `setCurrentThreadPriority(ThreadPriority)` (호출한 스레드만 — Linux 는 스레드별 nice, macOS 는 `pthread_setschedparam`), `currentThreadId()`, `hardwareThreads()`, `cpuRelax()`.
 - 동기화 · 큐: `SpinLock` (스핀/yield/`atomic::wait` 백오프), `AtomicEvent` (C++20 `atomic::wait`/`notify_all`), `SpscQueue<T, N>`, `MpscQueue<T>` (lock-free), `MpmcQueue<T>` (Vyukov lock-free 링), `BoundedQueue<T>` (블로킹 · 타임아웃 · `close()`).
 - **Err**: 운영체제 실패 → `makeSystemError`, 미지원 플랫폼 → `ErrorCode::Unsupported`. **TS**: 각 큐 계약에 명시된 동시 접근 안전.
 - 구현 상태: Windows (로컬 + CI), Linux · macOS (CI) 실행 검증 완료 (ROADMAP 플랫폼 표).

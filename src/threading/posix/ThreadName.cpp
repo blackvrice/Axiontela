@@ -1,12 +1,12 @@
-// POSIX: pthread_setname_np / pthread_getname_np, Linux pthread_setaffinity_np, nice/sched priority, thread id.
+// POSIX: pthread_setname_np / pthread_getname_np, Linux pthread_setaffinity_np, priority (Linux nice, 그 외 pthread_setschedparam), thread id.
 #include <axiontela/threading/Thread.hpp>
 
 #include <pthread.h>
-#include <sys/resource.h>
+#include <sched.h>
 #include <unistd.h>
 
 #if defined(__linux__)
-#include <sched.h>
+#include <sys/resource.h>
 #include <sys/syscall.h>
 #endif
 
@@ -73,6 +73,8 @@ Result<void> setCurrentThreadAffinity(u64 cpuMask) {
 }
 
 Result<void> setCurrentThreadPriority(ThreadPriority priority) {
+#if defined(__linux__)
+    // Linux 의 nice 값은 스레드마다 따로다 (tid 로 지정한다)
     int niceVal = 0;
     switch (priority) {
     case ThreadPriority::Lowest:
@@ -91,15 +93,41 @@ Result<void> setCurrentThreadPriority(ThreadPriority priority) {
         niceVal = -10;
         break;
     }
-#if defined(__linux__)
     const auto tid = static_cast<id_t>(syscall(SYS_gettid));
     if (setpriority(PRIO_PROCESS, tid, niceVal) != 0) {
         return makeSystemError(std::error_code(errno, std::generic_category()), "setpriority failed");
     }
     return {};
 #else
-    if (setpriority(PRIO_PROCESS, 0, niceVal) != 0) {
-        return makeSystemError(std::error_code(errno, std::generic_category()), "setpriority failed");
+    // macOS 등: nice 는 프로세스 전체 값이라 쓰지 않는다. 지금 스케줄링 정책의 범위 안에서 이 스레드만 바꾼다.
+    int policy = 0;
+    sched_param param{};
+    if (const int rc = pthread_getschedparam(pthread_self(), &policy, &param); rc != 0) {
+        return makeSystemError(std::error_code(rc, std::generic_category()), "pthread_getschedparam failed");
+    }
+    const int low = sched_get_priority_min(policy);
+    const int high = sched_get_priority_max(policy);
+    const int middle = (low + high) / 2; // macOS SCHED_OTHER 의 기본값 (15..47 → 31)
+    int value = middle;
+    switch (priority) {
+    case ThreadPriority::Lowest:
+        value = low;
+        break;
+    case ThreadPriority::BelowNormal:
+        value = (low + middle) / 2;
+        break;
+    case ThreadPriority::Normal:
+        break;
+    case ThreadPriority::AboveNormal:
+        value = (middle + high) / 2;
+        break;
+    case ThreadPriority::Highest:
+        value = high;
+        break;
+    }
+    param.sched_priority = value;
+    if (const int rc = pthread_setschedparam(pthread_self(), policy, &param); rc != 0) {
+        return makeSystemError(std::error_code(rc, std::generic_category()), "pthread_setschedparam failed");
     }
     return {};
 #endif

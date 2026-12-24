@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+- **Threading**: macOS 에서 `setCurrentThreadPriority` 가 호출한 스레드가 아니라 프로세스 전체의 nice 값을 바꾸던 문제. 이제 `pthread_setschedparam` 으로 그 스레드만 바꾼다.
+- **Build**: 정적 라이브러리를 기본으로 PIC 로 빌드한다. 이전 Linux 패키지는 소비자의 공유 라이브러리 (`.so`) 에 링크할 수 없었다. `-DCMAKE_POSITION_INDEPENDENT_CODE=OFF` 로 끌 수 있다.
+
 ## [0.3.0] — 2026-12-15
 
 ### Added

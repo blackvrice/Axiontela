@@ -14,6 +14,14 @@ target_link_libraries(consumer_modules PRIVATE Axiontela::IO Axiontela::Task)
 add_executable(consumer_core core.cpp)
 target_link_libraries(consumer_core PRIVATE Axiontela::Core)
 
+# 소비자의 공유 라이브러리 안에 정적 Axiontela 를 넣는다 — 패키지가 PIC 가 아니면 Linux 에서 링크가 실패한다
+add_library(consumer_shared SHARED shared.cpp)
+set_target_properties(consumer_shared PROPERTIES WINDOWS_EXPORT_ALL_SYMBOLS ON)
+target_link_libraries(consumer_shared PRIVATE Axiontela::Core)
+add_executable(consumer_shared_main shared_main.cpp)
+target_link_libraries(consumer_shared_main PRIVATE consumer_shared)
+
 enable_testing()
+add_test(NAME consumer_shared COMMAND consumer_shared_main)
 add_test(NAME consumer_modules COMMAND consumer_modules)
 add_test(NAME consumer_core COMMAND consumer_core)

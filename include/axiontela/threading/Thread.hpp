@@ -9,6 +9,8 @@
 //
 // 이름 길이: Linux 는 15 바이트까지 (넘으면 잘라서 설정한다 — 오류가 아니다). macOS 63, Windows 제한 없음.
 // Affinity: Windows · Linux 지원, macOS 는 OS 정책상 코어 핀닝 미지원(ErrorCode::Unsupported).
+// Priority: Windows SetThreadPriority, Linux 스레드별 nice (올리려면 권한 필요 — 없으면 오류), macOS pthread_setschedparam
+//           (macOS 에서는 그 스레드가 QoS 클래스 관리에서 빠진다).
 // 스레드 안전: 모든 함수가 호출한 스레드 자신에만 작용한다.
 
 #include <string>

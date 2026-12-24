@@ -10,6 +10,12 @@
 #include <axiontela/threading/SpinLock.hpp>
 #include <axiontela/threading/Thread.hpp>
 
+#if !defined(_WIN32)
+#include <pthread.h>
+#include <sched.h>
+#include <sys/resource.h>
+#endif
+
 using namespace axiontela;
 using namespace axiontela::threading;
 using namespace std::chrono_literals;
@@ -34,6 +40,46 @@ TEST_SUITE("threading_v3") {
 #endif
         CHECK(setCurrentThreadPriority(ThreadPriority::Normal).has_value());
     }
+
+#if !defined(_WIN32)
+    TEST_CASE("lowering one thread's priority leaves the rest of the process alone") {
+        const auto schedPriority = [] {
+            int policy = 0;
+            sched_param param{};
+            CHECK(pthread_getschedparam(pthread_self(), &policy, &param) == 0);
+            return param.sched_priority;
+        };
+        // Linux: nice value of the calling thread. macOS: nice value of the whole process.
+        const int niceBefore = getpriority(PRIO_PROCESS, 0);
+        const int schedBefore = schedPriority();
+
+        bool ok = false;
+        int workerNice = 0;
+        int workerSched = 0;
+        AtomicEvent lowered;
+        AtomicEvent finish;
+        std::thread worker([&] {
+            ok = setCurrentThreadPriority(ThreadPriority::Lowest).has_value();
+            workerNice = getpriority(PRIO_PROCESS, 0);
+            workerSched = schedPriority();
+            lowered.signal();
+            finish.wait();
+        });
+        lowered.wait(); // compare while the worker is still alive
+        CHECK(getpriority(PRIO_PROCESS, 0) == niceBefore);
+        CHECK(schedPriority() == schedBefore);
+        finish.signal();
+        worker.join();
+
+        CHECK(ok);
+#if defined(__linux__)
+        CHECK(workerNice == 10);
+#else
+        CHECK(workerNice == niceBefore);
+        CHECK(workerSched < schedBefore);
+#endif
+    }
+#endif
 
     TEST_CASE("SpinLock contention and AtomicEvent wait/signal") {
         SpinLock lock;
