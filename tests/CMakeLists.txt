@@ -3,15 +3,15 @@
 
 set(AXIONTELA_TESTS_Base        unit/test_error.cpp unit/test_handle.cpp unit/test_version.cpp)
 set(AXIONTELA_TESTS_Diagnostics unit/test_assert.cpp unit/test_log.cpp)
-set(AXIONTELA_TESTS_Utility     unit/test_hash.cpp unit/test_sha256.cpp unit/test_semver.cpp unit/test_uuid.cpp)
-set(AXIONTELA_TESTS_Text        unit/test_utf8.cpp unit/test_utf16.cpp unit/test_text_position.cpp)
+set(AXIONTELA_TESTS_Utility     unit/test_hash.cpp unit/test_sha256.cpp unit/test_crc32.cpp unit/test_semver.cpp unit/test_uuid.cpp)
+set(AXIONTELA_TESTS_Text        unit/test_utf8.cpp unit/test_utf16.cpp unit/test_text_position.cpp unit/test_text_util.cpp)
 set(AXIONTELA_TESTS_Time        unit/test_time.cpp unit/test_frame_pacer.cpp)
 set(AXIONTELA_TESTS_Math        unit/test_math.cpp)
 set(AXIONTELA_TESTS_Random      unit/test_random.cpp)
 set(AXIONTELA_TESTS_Serialization unit/test_serialization.cpp unit/test_bitstream.cpp)
 set(AXIONTELA_TESTS_Collections unit/test_small_vector.cpp unit/test_fixed_string.cpp unit/test_ring_buffer.cpp
     unit/test_sparse_set.cpp unit/test_collections_v2.cpp)
-set(AXIONTELA_TESTS_IO          unit/test_file_io.cpp)
+set(AXIONTELA_TESTS_IO          unit/test_file_io.cpp unit/test_memory_stream.cpp)
 set(AXIONTELA_TESTS_Platform    unit/test_platform.cpp)
 set(AXIONTELA_TESTS_Memory      unit/test_memory.cpp unit/test_memory_v2.cpp)
 set(AXIONTELA_TESTS_Threading   unit/test_threading.cpp unit/test_threading_v3.cpp)
