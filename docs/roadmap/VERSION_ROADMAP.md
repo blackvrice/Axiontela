@@ -1,10 +1,19 @@
 # Axiontela Core SDK — 버전별 개발 로드맵 (v0.1.0 → v1.0.0)
 
-> 마지막 갱신: 2026-12-15  
-> 표기: ✅ 완료 (검증 근거 있음) · 🟡 부분 구현 / 진행 중 · ⬜ 미착수 · [계획] 설계 단계
+> 마지막 갱신: 2026-12-25  
+> 표기: ✅ 완료 (검증 근거 있음) · 🟡 부분 구현 / 진행 중 · ⬜ 미착수 · ↪️ 전문 형제 SDK 위임 (Thin Core 정책) · [계획] 설계 단계
 
 Axiontela는 특정 게임 엔진이나 애플리케이션에 종속되지 않는 최하위 범용 C++23 Foundation SDK이다.  
-고수준 기능(직렬화 포맷 `Serivexa`, 네트워크 `Nexoryta`, ECS `Cytoryta`, 물리 `Dynamoryta`, 에셋 `Thesoryta`, 오디오 `Sonoryta`, 스크립트 `Semantoryta`, 내비게이션 `Navoryta`, AI `Cognoryta`, 렌더링 `GraphicsSDK`, UI `GraphicsUI`)은 상위 SDK가 담당하며, Axiontela는 순환 의존 없는 공용 기반 계층만 제공한다.
+25개 SDK 생태계 확장에 따라 **"Thin Core + Composable SDKs"** 원칙을 적용한다:
+- **Axiontela 책임**: 공용 기본 타입, `Result`/`Error`, 메모리 할당자/컨테이너, 최소 기본 IO/Math/Text/Time/Random, Event, 경량 Profiling Hook, Plugin, Work-Stealing `JobSystem`.
+- **전문 형제 SDK 위임 (중복 구현 금지)**:
+  - OS 플랫폼·파일 감시·프로세스·하드웨어/전원 → **`Platformoryta`**
+  - 고급 수학·선형대수·기하·통계 → **`Mathoryta`**
+  - SIMD 런타임 디스패치·GPU Compute → **`Computoryta`**
+  - 무의존 `IExecutor` 스케줄링 → **`Taskoryta`** (브리지 어댑터로 단일 스레드풀 공유)
+  - 성능 수집·집계·분석·HTML/Chrome Trace 리포트 → **`Profiloryta`**
+  - 압축·아카이브·임베디드 DB·이미지·스프라이트·타일맵 → **`Compressoryta` · `Archivoryta` · `Datoryta` · `Imagoryta` · `Spriteryta` · `Tiloryta`**
+- **도메인 상위 SDK**: 직렬화(`Serivexa`), 네트워크(`Nexoryta`), ECS(`Cytoryta`), 물리(`Dynamoryta`), 에셋(`Thesoryta`), 오디오(`Sonoryta`), 입력(`Afferoryta`), 애니메이션(`Kinetoryta`), 스크립트(`Semantoryta`), 내비게이션(`Navoryta`), AI(`Cognoryta`), 렌더링(`Graphoryta`), UI(`Interforyta`).
 
 ---
 
@@ -43,47 +52,32 @@ Axiontela는 특정 게임 엔진이나 애플리케이션에 종속되지 않�
 - **Task**: `JobSystem` Work Stealing + `TaskPriority` + `ExecutionMode::Deterministic` + `shutdown()` 우아한 종료 + 워커 중첩 `JobGroup::wait()` work-helping, `parallelReduce` · `parallelTransform`, `TaskHandle<T>` / `scheduleTask` / `.then()` Continuation / `waitFor` 타임아웃, `CancellationSource`/`CancellationToken`, `TaskGraph` DAG(순환 검출 · 병렬/결정론 실행)
 - Windows MSVC Debug/Release/ASan/Shared 19/19, 패키지 · 소비자 검증 완료 (코루틴 연동은 상위 비동기 요구에 따라 v0.13 전 검토)
 
-### v0.4.0 — IO & Platform (⬜ 미착수)
-- **IO**: File Reader/Writer, Buffered/Binary/Text/Memory Stream, Memory Mapped File, File/Directory Watcher, Directory Enumeration, Temporary File/Directory, Atomic File Replacement 개선, 대용량 파일, 비동기 파일 작업, 접근 권한/오류 처리
-- **Platform**: Process Management/Execution/Environment/StdIO 개선, Shared Memory, Named Pipe, IPC 기반, Environment Variables, Application Paths, OS Error Mapping, Platform Capabilities
+### v0.3.1 — Cross-platform Threading & PIC Stabilization (✅ 완료 — 2026-12-25)
+> Patch 버전 — ABI(`abi_v0_3`) 완전 호환 유지.
+- [x] macOS 호출 스레드 단위 우선순위 설정 수정 (`src/threading/posix/ThreadName.cpp`)
+- [x] Linux 정적 라이브러리 PIC(`CMAKE_POSITION_INDEPENDENT_CODE`) 빌드 지원 및 공유 라이브러리 소비자 테스트 추가
+- [x] `JobGroup::wait()` / `TaskGraph::run()` 종료 직후 레이스 컨디션 수정 (TSan 검증)
+- [x] Windows x64 MSVC Debug/Release 19/19 통과 및 바이너리 패키지(`Axiontela-0.3.1-windows-x64-msvc.zip`) 생성
 
-### v0.5.0 — Math & SIMD (⬜ 미착수)
-- **Math**: Vec2/3/4 개선, 정수 벡터 확장, Mat2/Mat3/Mat4, Quaternion, Transform, Scalar/Angle/Interpolation/Numerical/Float Comparison, AABB 및 기본 기하학
-- **SIMD**: Scalar Fallback, SSE2/SSE4.1/AVX2/ARM NEON (AVX-512 검토), CPU Feature Detection, Runtime Dispatch, Vectorized Math/Memory, Scalar 대비 정확성·성능 비교, 결정론 모드 관리
+### v0.4.0 — Minimal IO, Text & Utility Hardening (⬜ 미착수 · Thin Core 재조정)
+- **IO (최소 기반)**: Buffered/Memory Stream, 대용량 파일 안정성, 원자적 교체 보강
+- **↪️ Platformoryta 위임**: File/Directory Watcher, Memory Mapped File, 파일 잠금, 고급 Process/Pipe/IPC, 표준 경로 16종, 전원·하드웨어 정보
+- **Utility / Text / Time / Random**: `CRC32/CRC32C`, UTF-8/16/32 검증·파싱 보강, `Deadline`/`Timeout`, OS Secure Random 분리 (동결 항목 `Fnv1a`·`CounterRng`·`ByteStream` 보존)
 
-### v0.6.0 — Utility, Text, Time & Random (⬜ 미착수)
-- **Utility**: FNV-1a(동결), SHA-256 검토, CRC32/CRC32C, 비암호화 해시, UUID/SemVer 개선, Endian/Bit/Checked Arithmetic/Scope Guard/컴파일타임 유틸리티
-- **Text**: UTF-8/UTF-16 검증, UTF-32 변환, Code Point 처리, Search/Split/Trim/Replace, Formatting 보조, String Builder, Text/Number Parsing
-- **Time**: Monotonic Clock, High Resolution Timer, FramePacer/FixedTimestep 개선, Deadline/Timeout
-- **Random**: CounterRng(동결), 범용 분포, Seed Management, Random Stream, Deterministic Random, OS Secure Random(분리)
+### v0.5.0 — Math Core, Diagnostics Hook & Plugin (⬜ 미착수 · Thin Core 재조정)
+- **Math (기본형)**: `Vec2/3/4`, `Mat3/4`, `Quat`, `AABB` 정밀도·편의 보강
+- **↪️ Mathoryta / Computoryta 위임**: 고급 선형대수·분해·통계(`Mathoryta`), SIMD 런타임 디스패치·GPU Compute(`Computoryta`)
+- **Diagnostics / Event / Profiling**: 경량 구조화 로그 Sink, Deferred Event, Profiling Hook 인터페이스 유지 (**↪️ 고급 수집·분석·HTML 리포트는 `Profiloryta` 위임**)
+- **Task 상호운용**: `Taskoryta::IExecutor` 브리지 어댑터 제공으로 단일 워커 스레드풀 공유 표준화
+- **Plugin**: `DynamicLibrary`/Registry/Dependency/API 버전 검사 보강
 
-### v0.7.0 — Diagnostics, Event & Profiling (⬜ 미착수)
-- **Diagnostics**: Structured Logging, Category/Level/Filtering, Async Logging, File/Console/Custom Sink, Log Rotation, Stack Trace, Crash Reporting 기반, Error Context, Source Location, Sensitive Data Redaction
-- **Event**: Signal/ScopedConnection 개선, Event Dispatcher, Thread-safe Event Queue, Subscription 관리, Deferred Event, Lifetime 검증
-- **Profiling**: CPU/Thread/Task/Memory Allocation Profiling, Performance Counter, Runtime Statistics, Chrome Trace Export, Session/Marker (비활성 Release 오버헤드 최소화)
+### v0.6.0 — Packaging, C ABI & Cross-platform Stabilization (⬜ 미착수)
+- **Packaging**: `SameMinorVersion` (`0.x` ABI 태그 일치) 패키지 호환 정책 정착 (패치 업그레이드 시 `EXACT` 제약 해소), SPDX SBOM · 체크섬 · 멀티플랫폼 아티팩트
+- **C ABI**: Opaque Handle · Error Code · Alloc/Free · ABI Version Query (`axiontela_c`)
+- **Cross-platform**: Windows x64/ARM64, Linux x64/ARM64, macOS ARM64/x64 CI 매트릭스 완성
 
-### v0.8.0 — System & Plugin (⬜ 미착수)
-- **System**: CPU Info/Feature/Topology/Cache/NUMA, Memory/Process Memory, Disk Info, System Uptime, Process/System CPU Usage, Power Info, Hardware Capability
-- **Plugin**: DynamicLibrary/Descriptor 개선, Plugin Registry/Lifecycle/Dependency/Version Compatibility/Discovery/Load-Unload/Failure Recovery, API Versioning, C ABI Plugin Interface, 안전한 Hot Reload 기반
-
-### v0.9.0 — Dependency & Binary Packaging (⬜ 미착수)
-- Static/Shared/Debug/Release/Symbol 패키지, Manifest/Checksum/Signature 검토, Compiler/Arch/ABI/CRT 호환성 검사, Dependency Graph/Transitive Resolution/Conflict Detection, Lock File, Cache, Offline Install, Verification/Diagnostic Tool, CMake Integration 개선 (`PACKAGE`/`SYSTEM`/`SOURCE` 유지)
-
-### v0.10.0 — C ABI & Native Interoperability (⬜ 미착수)
-- C-compatible Public API, Opaque Handle, Error Code, Data Structure, Memory Ownership/Alloc/Free, Callback, UTF-8/Pointer+Length, ABI Version Query, Symbol Export Control, FFI Spec, Nova/C#/Rust/Python 바인딩 예제
-
-### v0.11.0 — Cross-platform Expansion (⬜ 미착수)
-- 필수: Windows x64/ARM64, Linux x64/ARM64, macOS ARM64 (MSVC, GCC, Clang, Apple Clang)
-- 추가 검토: macOS x64, Android ARM64, iOS ARM64, WebAssembly, RISC-V 64
-
-### v0.12.0 — Performance Optimization (⬜ 미착수)
-- 할당/메모리/캐시 지역성/False Sharing/Lock Contention/복사/SIMD/분기/멀티코어 확장성/빌드 시간/헤더 의존/바이너리 크기/LTO/PGO 최적화 및 동일 조건 버전별 비교
-
-### v0.13.0 — API & ABI Stabilization (⬜ 미착수)
-- 전체 공개 API/네이밍/중복/Deprecated 정리, ABI 변경 분석, Header Self-containment, Fuzz/Stress/Long-running 테스트, 의존 SDK 및 Nova FFI 통합 검증, API Reference/Migration Guide 완성, RC 준비
-
-### v1.0.0 — Stable Release (⬜ 미착수)
-- 필수 모듈·플랫폼·테스트·Sanitizer·보안/안정성·API/ABI 정책·바이너리 패키지·문서·LTS·마이그레이션 완료 후 SemVer 엄격 적용
+### v0.9.0 ~ v1.0.0 — API/ABI Freeze & Stable Release (⬜ 미착수)
+- 공개 API/네이밍/Deprecated 최종 정리, Header Self-containment, Fuzz/Stress/Sanitizer(ASan/UBSan/TSan) 100% 통과, 25-SDK 통합 및 `Sandbox` 제품 연동 검증 후 SemVer 엄격 적용
 
 ---
 
