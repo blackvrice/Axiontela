@@ -1,6 +1,8 @@
 # Changelog
 
-## [Unreleased]
+## [0.3.1] — 2026-12-25
+
+Patch 버전 — API 와 ABI 태그 (`abi_v0_3`) 는 0.3.0 과 같다.
 
 ### Fixed
 - **Threading**: macOS 에서 `setCurrentThreadPriority` 가 호출한 스레드가 아니라 프로세스 전체의 nice 값을 바꾸던 문제. 이제 `pthread_setschedparam` 으로 그 스레드만 바꾼다.

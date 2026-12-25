@@ -207,4 +207,4 @@ Sandbox 통합 브랜치를 `E:\axiontela-verify\sandbox-{off,on}` 에 Windows M
 - `windows-msvc` Debug · Release ctest 19/19, 패키지 + `tools/test_consumer.cmake` 통과. 바뀐 POSIX 코드는 로컬에서 돌릴 수 없어 CI (Linux · macOS) 로 확인한다.
 
 **남은 일**
-- 이 수정이 든 패키지는 아직 릴리스하지 않았다.
+- 0.3.1 로 릴리스한다 (2026-12-25, 태그 CI 가 Windows · Linux · macOS 패키지를 만든다). 의존 SDK 의 잠금 파일 갱신은 각 저장소에서.
