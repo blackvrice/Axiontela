@@ -57,3 +57,16 @@ if(TARGET AxiontelaTestsPlugin)
     target_compile_definitions(AxiontelaTestsPlugin PRIVATE
         AXIONTELA_TEST_PLUGIN_PATH="$<TARGET_FILE:axiontela_test_plugin>")
 endif()
+
+# 순수 C11 ABI 검증 테스트 (Axiontela::C)
+if(TARGET AxiontelaC)
+    add_executable(AxiontelaTestsCAbi c_abi/test_c_abi.c)
+    set_target_properties(AxiontelaTestsCAbi PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED ON FOLDER "Axiontela/Tests")
+    target_link_libraries(AxiontelaTestsCAbi PRIVATE Axiontela::C)
+    add_test(NAME CAbi COMMAND AxiontelaTestsCAbi)
+    set_tests_properties(CAbi PROPERTIES LABELS "unit;CAbi")
+    if(WIN32)
+        add_custom_command(TARGET AxiontelaTestsCAbi POST_BUILD
+            COMMAND "${CMAKE_COMMAND}" -E copy_if_different "$<TARGET_FILE:AxiontelaC>" "$<TARGET_FILE_DIR:AxiontelaTestsCAbi>")
+    endif()
+endif()

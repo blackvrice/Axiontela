@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.28)
-project(Axiontela VERSION 0.5.0 DESCRIPTION "Cross-platform C++23 foundation SDK" LANGUAGES CXX)
+project(Axiontela VERSION 0.6.0 DESCRIPTION "Cross-platform C++23 foundation SDK" LANGUAGES C CXX)
 
 # Axiontela — 독립 C++23 기반 라이브러리. docs/ARCHITECTURE.md
 # 모듈 그래프: cmake/AxiontelaModuleGraph.cmake (단일 진실원)
@@ -9,6 +9,7 @@ set(AXIONTELA_IS_TOP_LEVEL ${PROJECT_IS_TOP_LEVEL})
 option(AXIONTELA_BUILD_TESTS "Build Axiontela unit tests" ${AXIONTELA_IS_TOP_LEVEL})
 option(AXIONTELA_BUILD_EXAMPLES "Build Axiontela examples" ${AXIONTELA_IS_TOP_LEVEL})
 option(AXIONTELA_BUILD_BENCHMARKS "Build Axiontela benchmarks" OFF)
+option(AXIONTELA_BUILD_C_SHARED "Build the C11 ABI shared library (axiontela_c, target Axiontela::C)" ON)
 option(AXIONTELA_INSTALL "Generate Axiontela install rules" ON)
 option(AXIONTELA_WARNINGS_AS_ERRORS "Treat warnings as errors" OFF)
 option(AXIONTELA_ENABLE_SANITIZERS "Build with ASan + UBSan (GCC/Clang) or ASan (MSVC)" OFF)
@@ -92,6 +93,30 @@ set_target_properties(AxiontelaCore PROPERTIES EXPORT_NAME Core)
 foreach(module IN LISTS AXIONTELA_ENABLED_MODULES)
     target_link_libraries(AxiontelaCore INTERFACE Axiontela${module})
 endforeach()
+
+# Axiontela::C — 순수 C11 ABI 공유 라이브러리 (v0.6.0)
+if(AXIONTELA_BUILD_C_SHARED AND TARGET AxiontelaBase AND TARGET AxiontelaDiagnostics AND TARGET AxiontelaUtility AND TARGET AxiontelaMemory)
+    add_library(AxiontelaC SHARED src/ffi/AxiontelaC.cpp)
+    add_library(Axiontela::C ALIAS AxiontelaC)
+    set_target_properties(AxiontelaC PROPERTIES
+        EXPORT_NAME C
+        OUTPUT_NAME axiontela_c
+        DEBUG_POSTFIX d
+        POSITION_INDEPENDENT_CODE ON)
+    target_compile_features(AxiontelaC PRIVATE cxx_std_23)
+    target_compile_definitions(AxiontelaC PRIVATE AXIONTELA_C_BUILDING_DLL=1)
+    target_include_directories(AxiontelaC PUBLIC
+        "$<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/include>"
+        "$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>")
+    target_link_libraries(AxiontelaC PRIVATE
+        Axiontela::Base Axiontela::Diagnostics Axiontela::Utility Axiontela::Memory axiontela_warnings)
+    if(MSVC)
+        set_target_properties(AxiontelaC PROPERTIES
+            COMPILE_PDB_NAME axiontela_c
+            COMPILE_PDB_NAME_DEBUG axiontela_cd
+            COMPILE_PDB_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/pdb/$<CONFIG>")
+    endif()
+endif()
 
 message(STATUS "Axiontela ${PROJECT_VERSION}: modules = ${AXIONTELA_ENABLED_MODULES}")
 

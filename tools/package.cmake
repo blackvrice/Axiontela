@@ -108,6 +108,28 @@ file(WRITE "${stage}/manifest.json" "{
 ")
 file(SHA256 "${stage}/manifest.json" mh)
 string(APPEND checksums "${mh}  manifest.json\n")
+
+# SPDX 2.3 SBOM 생성 (v0.6.0+)
+file(WRITE "${stage}/sbom.spdx.json" "{
+  \"spdxVersion\": \"SPDX-2.3\",
+  \"dataLicense\": \"CC0-1.0\",
+  \"SPDXID\": \"SPDXRef-DOCUMENT\",
+  \"name\": \"${name}\",
+  \"documentNamespace\": \"https://github.com/blackvrice/Axiontela/sbom/${name}\",
+  \"creationInfo\": {\"created\": \"${now}\", \"creators\": [\"Tool: axiontela-package.cmake\"]},
+  \"packages\": [
+    {
+      \"SPDXID\": \"SPDXRef-Axiontela\",
+      \"name\": \"Axiontela\",
+      \"versionInfo\": \"${INFO_VERSION}\",
+      \"downloadLocation\": \"https://github.com/blackvrice/Axiontela\",
+      \"licenseConcluded\": \"NOASSERTION\"
+    }
+  ]
+}
+")
+file(SHA256 "${stage}/sbom.spdx.json" sh)
+string(APPEND checksums "${sh}  sbom.spdx.json\n")
 file(WRITE "${stage}/checksums.sha256" "${checksums}")
 
 # 아카이브

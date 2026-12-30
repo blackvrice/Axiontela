@@ -3,6 +3,9 @@
 set(AXIONTELA_CMAKE_INSTALL_DIR "${CMAKE_INSTALL_LIBDIR}/cmake/Axiontela")
 
 get_property(_axiontela_targets GLOBAL PROPERTY AXIONTELA_BUILT_TARGETS)
+if(TARGET AxiontelaC)
+    list(APPEND _axiontela_targets AxiontelaC)
+endif()
 install(TARGETS ${_axiontela_targets} AxiontelaCore
     EXPORT AxiontelaTargets
     ARCHIVE DESTINATION "${CMAKE_INSTALL_LIBDIR}" COMPONENT Development
@@ -19,6 +22,10 @@ foreach(_module IN LISTS AXIONTELA_ENABLED_MODULES)
 endforeach()
 install(FILES "${AXIONTELA_GENERATED_INCLUDE_DIR}/axiontela/base/Version.hpp"
     DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/axiontela/base" COMPONENT Development)
+if(TARGET AxiontelaC)
+    install(FILES "${PROJECT_SOURCE_DIR}/include/axiontela/axiontela_c.h"
+        DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/axiontela" COMPONENT Development)
+endif()
 
 # 디버그 심볼 (MSVC 정적 라이브러리의 컴파일 PDB) — 별도 컴포넌트 Symbols
 if(MSVC)
