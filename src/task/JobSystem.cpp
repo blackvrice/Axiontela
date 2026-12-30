@@ -109,6 +109,9 @@ void JobSystem::enqueueTask(Task task, TaskPriority priority) {
 }
 
 void JobSystem::submit(JobGroup& group, std::function<void()> job, TaskPriority priority) {
+    if (!job) {
+        return;
+    }
     if (m_threads.empty() || m_stop.load(std::memory_order_acquire)) {
         job(); // Worker 0 개 또는 종료 중: 그 자리에서 실행
         return;
@@ -125,6 +128,9 @@ void JobSystem::submit(JobGroup& group, std::function<void()> job, TaskPriority 
 }
 
 void JobSystem::submitDetached(std::function<void()> job, TaskPriority priority) {
+    if (!job) {
+        return;
+    }
     if (m_threads.empty() || m_stop.load(std::memory_order_acquire)) {
         job();
         return;
@@ -194,9 +200,16 @@ bool JobSystem::runOneTask(u32 workerIndex) {
         return false;
     }
     m_queuedCount.fetch_sub(1, std::memory_order_acq_rel);
-    task.fn();
-    if (task.group != nullptr) {
-        task.group->done();
+    struct GroupDoneGuard {
+        JobGroup* group;
+        ~GroupDoneGuard() {
+            if (group != nullptr) {
+                group->done();
+            }
+        }
+    } guard{task.group};
+    if (task.fn) {
+        task.fn();
     }
     return true;
 }

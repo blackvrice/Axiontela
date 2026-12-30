@@ -1,13 +1,17 @@
 #pragma once
-// 경량 메모리 스트림 및 버퍼드 라이터 (IO 모듈, v0.3.2).
+// 경량 메모리 스트림 및 버퍼드 라이터 (IO 모듈, v0.3.2 / v1.0.2 안정화).
 //
 // - Thin Core 정책에 따라 예외 없이 Result<T> / usize 기반으로 동작한다.
-// - 헤더 전용으로 abi_v0_3 바이너리 호환성을 유지한다.
+// - seek()는 오버플로 없는 부호 없는 범위 계산(detail::checkedSeek)을 사용한다.
+// - MemoryWriter::write()는 오버플로 및 자기 버퍼 중첩 쓰기를 안전하게 처리한다.
+// - BufferedWriter는 빈 SinkFn 및 콜백 예외를 Result<void> 오류로 변환하며, flush 실패 시 내부 버퍼를 보존한다.
 
 #include <algorithm>
 #include <cstddef>
 #include <cstring>
+#include <exception>
 #include <functional>
+#include <limits>
 #include <span>
 #include <vector>
 
@@ -21,6 +25,39 @@ enum class SeekOrigin : u8 {
     Current = 1,
     End = 2,
 };
+
+namespace detail {
+
+// 부호 있는 정수 오버플로 및 INT64_MIN 부호 반전 UB 없이 안전한 seek 대상 위치를 계산한다.
+[[nodiscard]] inline Result<usize> checkedSeek(
+    usize currentPos, usize totalSize, i64 offset, SeekOrigin origin, const char* owner) noexcept {
+    usize base = 0;
+    switch (origin) {
+        case SeekOrigin::Begin:   base = 0; break;
+        case SeekOrigin::Current: base = currentPos; break;
+        case SeekOrigin::End:     base = totalSize; break;
+        default:
+            return makeError(ErrorCode::InvalidArgument, std::string(owner) + ": invalid seek origin");
+    }
+
+    if (offset >= 0) {
+        const u64 delta = static_cast<u64>(offset);
+        const u64 maxAdvance = static_cast<u64>(totalSize - base);
+        if (delta > maxAdvance) {
+            return makeError(ErrorCode::OutOfRange, std::string(owner) + ": seek out of range");
+        }
+        return static_cast<usize>(static_cast<u64>(base) + delta);
+    }
+
+    // INT64_MIN을 안전하게 양수 크기로 변환 (-(offset + 1) + 1)
+    const u64 mag = static_cast<u64>(-(offset + 1)) + 1u;
+    if (mag > static_cast<u64>(base)) {
+        return makeError(ErrorCode::OutOfRange, std::string(owner) + ": seek out of range");
+    }
+    return static_cast<usize>(static_cast<u64>(base) - mag);
+}
+
+} // namespace detail
 
 // 비소유 메모리 읽기 스트림
 class MemoryReader {
@@ -46,16 +83,11 @@ public:
     }
 
     [[nodiscard]] Result<usize> seek(i64 offset, SeekOrigin origin = SeekOrigin::Begin) noexcept {
-        i64 target = 0;
-        switch (origin) {
-            case SeekOrigin::Begin:   target = offset; break;
-            case SeekOrigin::Current: target = static_cast<i64>(m_pos) + offset; break;
-            case SeekOrigin::End:     target = static_cast<i64>(m_source.size()) + offset; break;
+        auto next = detail::checkedSeek(m_pos, m_source.size(), offset, origin, "MemoryReader");
+        if (!next) {
+            return std::unexpected(next.error());
         }
-        if (target < 0 || static_cast<usize>(target) > m_source.size()) {
-            return makeError(ErrorCode::OutOfRange, "MemoryReader: seek out of range");
-        }
-        m_pos = static_cast<usize>(target);
+        m_pos = *next;
         return m_pos;
     }
 
@@ -75,28 +107,49 @@ public:
     MemoryWriter() = default;
     explicit MemoryWriter(usize reserveBytes) { m_buf.reserve(reserveBytes); }
 
+    // 쓰기 실패(오버플로, max_size 초과, 메모리 할당 실패) 시 기존 버퍼와 위치를 보존하고 0을 반환한다.
     usize write(std::span<const std::byte> src) {
         if (src.empty()) return 0;
-        const usize endPos = m_pos + src.size();
-        if (endPos > m_buf.size()) {
-            m_buf.resize(endPos);
+        if (src.size() > std::numeric_limits<usize>::max() - m_pos) {
+            return 0;
         }
-        std::memcpy(m_buf.data() + m_pos, src.data(), src.size());
+        const usize endPos = m_pos + src.size();
+        if (endPos > m_buf.max_size()) {
+            return 0;
+        }
+
+        // 자기 내부 버퍼를 입력으로 전달한 경우 재할당에 따른 포인터 무효화 및 영역 중첩을 방어한다.
+        const std::byte* const bufBegin = m_buf.data();
+        const std::byte* const bufEnd = bufBegin + m_buf.size();
+        const std::byte* const srcPtr = src.data();
+        const bool selfAliased = !m_buf.empty()
+            && std::greater_equal<const std::byte*>{}(srcPtr, bufBegin)
+            && std::less<const std::byte*>{}(srcPtr, bufEnd);
+        const usize srcOffset = selfAliased ? static_cast<usize>(srcPtr - bufBegin) : 0u;
+
+        try {
+            if (endPos > m_buf.size()) {
+                m_buf.resize(endPos);
+            }
+        } catch (...) {
+            return 0;
+        }
+
+        if (selfAliased) {
+            std::memmove(m_buf.data() + m_pos, m_buf.data() + srcOffset, src.size());
+        } else {
+            std::memcpy(m_buf.data() + m_pos, srcPtr, src.size());
+        }
         m_pos = endPos;
         return src.size();
     }
 
     [[nodiscard]] Result<usize> seek(i64 offset, SeekOrigin origin = SeekOrigin::Begin) noexcept {
-        i64 target = 0;
-        switch (origin) {
-            case SeekOrigin::Begin:   target = offset; break;
-            case SeekOrigin::Current: target = static_cast<i64>(m_pos) + offset; break;
-            case SeekOrigin::End:     target = static_cast<i64>(m_buf.size()) + offset; break;
+        auto next = detail::checkedSeek(m_pos, m_buf.size(), offset, origin, "MemoryWriter");
+        if (!next) {
+            return std::unexpected(next.error());
         }
-        if (target < 0 || static_cast<usize>(target) > m_buf.size()) {
-            return makeError(ErrorCode::OutOfRange, "MemoryWriter: seek out of range");
-        }
-        m_pos = static_cast<usize>(target);
+        m_pos = *next;
         return m_pos;
     }
 
@@ -128,22 +181,28 @@ public:
     }
 
     [[nodiscard]] Result<void> write(std::span<const std::byte> data) {
+        if (!m_sink) {
+            return makeError(ErrorCode::InvalidArgument, "BufferedWriter: null sink");
+        }
         if (data.empty()) return {};
-        if (m_buf.size() + data.size() <= m_capacity) {
+        if (data.size() <= m_capacity - m_buf.size()) {
             m_buf.insert(m_buf.end(), data.begin(), data.end());
             return {};
         }
         if (auto f = flush(); !f) return f;
         if (data.size() >= m_capacity) {
-            return m_sink(data);
+            return invokeSink(data);
         }
         m_buf.insert(m_buf.end(), data.begin(), data.end());
         return {};
     }
 
     [[nodiscard]] Result<void> flush() {
+        if (!m_sink) {
+            return makeError(ErrorCode::InvalidArgument, "BufferedWriter: null sink");
+        }
         if (m_buf.empty()) return {};
-        auto s = m_sink(m_buf);
+        auto s = invokeSink(m_buf);
         if (!s) return s;
         m_buf.clear();
         return {};
@@ -152,6 +211,16 @@ public:
     [[nodiscard]] usize bufferedBytes() const noexcept { return m_buf.size(); }
 
 private:
+    [[nodiscard]] Result<void> invokeSink(std::span<const std::byte> chunk) {
+        try {
+            return m_sink(chunk);
+        } catch (const std::exception& e) {
+            return makeError(ErrorCode::IoError, std::string("BufferedWriter: sink threw: ") + e.what());
+        } catch (...) {
+            return makeError(ErrorCode::IoError, "BufferedWriter: sink threw unknown exception");
+        }
+    }
+
     SinkFn m_sink;
     usize m_capacity;
     std::vector<std::byte> m_buf;

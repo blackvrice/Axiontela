@@ -14,13 +14,27 @@ class Deadline {
 public:
     constexpr Deadline() noexcept = default;
 
-    /// 현재 시각으로부터 duration 이후의 마감 시각을 생성한다 (음수면 즉시 만료).
+    /// 현재 시각으로부터 duration 이후의 마감 시각을 생성한다 (음수면 즉시 만료, 범위 초과 시 포화).
     [[nodiscard]] static Deadline fromNow(Duration d) noexcept {
-        return Deadline(Clock::now() + d, false);
+        const TimePoint now = Clock::now();
+        if (d >= Duration::zero()) {
+            const Duration headroom = TimePoint::max() - now;
+            return Deadline(d >= headroom ? TimePoint::max() : (now + d), false);
+        }
+        const Duration negHeadroom = TimePoint::min() - now;
+        return Deadline(d <= negHeadroom ? TimePoint::min() : (now + d), false);
     }
 
-    /// 현재 시각으로부터 ms 밀리초 이후의 마감 시각을 생성한다.
+    /// 현재 시각으로부터 ms 밀리초 이후의 마감 시각을 생성한다 (오버플로 방지 포화 변환).
     [[nodiscard]] static Deadline fromMilliseconds(i64 ms) noexcept {
+        constexpr i64 kMaxMs = std::chrono::duration_cast<std::chrono::milliseconds>(Duration::max()).count();
+        constexpr i64 kMinMs = std::chrono::duration_cast<std::chrono::milliseconds>(Duration::min()).count();
+        if (ms >= kMaxMs) {
+            return fromNow(Duration::max());
+        }
+        if (ms <= kMinMs) {
+            return fromNow(Duration::min());
+        }
         return fromNow(std::chrono::milliseconds(ms));
     }
 

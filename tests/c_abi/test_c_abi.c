@@ -1,6 +1,7 @@
 /* Axiontela v0.6.0 순수 C11 ABI 검증 테스트 */
 #include <axiontela/axiontela_c.h>
 
+#include <limits.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -28,6 +29,50 @@ int main(void) {
         fprintf(stderr, "Invalid error string\n");
         return 1;
     }
+
+    /* v1.0.2 회귀: 범위 밖 ErrorCode는 반드시 "Unknown" 반환 (u16 truncation 방지) */
+    {
+        const int32_t bad_codes[] = {-1, INT32_MIN, 16, 65535, 65536, 65537, INT32_MAX};
+        for (size_t i = 0; i < sizeof(bad_codes) / sizeof(bad_codes[0]); ++i) {
+            const char* s = axiontela_error_string(bad_codes[i]);
+            if (!s || strcmp(s, "Unknown") != 0) {
+                fprintf(stderr, "Error string out-of-range failed for %d: got '%s'\n", bad_codes[i], s ? s : "(null)");
+                return 1;
+            }
+        }
+        /* 등록된 모든 ErrorCode (0..15)는 NULL이 아니어야 하며, 1..15는 Unknown이 아니어야 함 */
+        if (strcmp(axiontela_error_string(0), "Unknown") != 0) {
+            fprintf(stderr, "ErrorCode 0 must be Unknown\n");
+            return 1;
+        }
+        for (int32_t code = 1; code <= 15; ++code) {
+            const char* s = axiontela_error_string(code);
+            if (!s || strcmp(s, "Unknown") == 0) {
+                fprintf(stderr, "Valid ErrorCode %d returned Unknown\n", code);
+                return 1;
+            }
+        }
+    }
+
+    /* 유효하지 않은 alignment (2의 거듭제곱 아님) 및 size=0 처리 */
+    if (axiontela_alloc(64u, 3u) != NULL || axiontela_alloc(64u, 5u) != NULL || axiontela_alloc(0u, 16u) != NULL) {
+        fprintf(stderr, "Invalid alloc parameters should return NULL\n");
+        return 1;
+    }
+    axiontela_free(NULL, 16u);
+    axiontela_free(NULL, 3u);
+
+    /* 버퍼 크기 부족한 UUID 호출 및 NULL 포인터 */
+    {
+        char small_buf[10];
+        if (axiontela_uuid_v4(NULL, 64u) == 0 || axiontela_uuid_v4(small_buf, sizeof(small_buf)) == 0) {
+            fprintf(stderr, "Invalid uuid_v4 args should fail\n");
+            return 1;
+        }
+    }
+
+    /* 잘못된 로그 레벨(범위 밖) 안전 무시 확인 */
+    axiontela_log_write(255u, "c11", "out-of-range level should not crash");
 
     /* 정렬 메모리 할당/해제 */
     void* mem = axiontela_alloc(256u, 64u);

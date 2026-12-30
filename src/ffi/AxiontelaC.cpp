@@ -38,7 +38,7 @@ const char* axiontela_version_string(void) {
 }
 
 const char* axiontela_error_string(int32_t error_code) {
-    if (error_code < 0) {
+    if (error_code < 0 || error_code > static_cast<int32_t>(axiontela::kLastErrorCode)) {
         return "Unknown";
     }
     const auto sv = axiontela::errorCodeName(static_cast<axiontela::ErrorCode>(error_code));
@@ -51,6 +51,9 @@ void* axiontela_alloc(size_t size, size_t alignment) {
             return nullptr;
         }
         const size_t align = alignment == 0 ? alignof(std::max_align_t) : alignment;
+        if (!axiontela::isPowerOfTwo(align)) {
+            return nullptr;
+        }
         return axiontela::alignedAlloc(size, align);
     } catch (...) {
         return nullptr;
@@ -63,6 +66,9 @@ void axiontela_free(void* ptr, size_t alignment) {
     }
     try {
         const size_t align = alignment == 0 ? alignof(std::max_align_t) : alignment;
+        if (!axiontela::isPowerOfTwo(align)) {
+            return;
+        }
         axiontela::alignedFree(ptr, align);
     } catch (...) {
     }
@@ -123,6 +129,9 @@ void axiontela_set_log_callback(axiontela_log_callback_fn fn, void* user_data) {
 }
 
 void axiontela_log_write(uint8_t level, const char* category, const char* message) {
+    if (level > static_cast<uint8_t>(axiontela::log::Level::Off)) {
+        return;
+    }
     try {
         axiontela::log::write(
             static_cast<axiontela::log::Level>(level),

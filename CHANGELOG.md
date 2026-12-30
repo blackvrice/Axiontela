@@ -1,5 +1,30 @@
 # Changelog
 
+## [1.0.2] — 2026-12-30
+
+Runtime Stability & Compatibility Patch — API 및 ABI(`abi_v1`, `AXIONTELA_ABI_TAG="1"`, `AXIONTELA_C_ABI_VERSION=1`, `SameMajorVersion`) 100% 유지.
+
+### Fixed
+- **IO / MemoryStream (`MemoryStream.hpp`)**:
+  - `MemoryReader::seek()` / `MemoryWriter::seek()`의 signed integer overflow 및 `INT64_MIN` 부호 반전 UB를 `detail::checkedSeek()`로 제거. 잘못된 `SeekOrigin`은 `ErrorCode::InvalidArgument`로 거부하고 실패 시 기존 위치 보존.
+  - `MemoryWriter::write()`의 `m_pos + src.size()` 오버플로, `max_size()` 초과, 할당 실패 처리 및 자기 내부 버퍼 입력 시 재할당 포인터 무효화·영역 중첩(`std::memmove`) 방어.
+- **IO / BufferedStream (`BufferedStream.hpp`, `MemoryStream.hpp`)**:
+  - `BufferedReader::readLine()` 및 `refill()`에서 빈 `SourceFn` 호출 시 `std::bad_function_call` 예외 대신 `ErrorCode::InvalidArgument` 반환.
+  - `BufferedReader::readLine()`의 CRLF(`"\r\n"`) 처리 수정 — 개행 문자를 `maxBytes` 길이 계산에서 제외(`"abc\r\n"` + `maxBytes=3` 정상 통과, `bufferCapacity=1` 경계 분할 포함).
+  - `SourceFn`이 버퍼 용량 초과 길이를 반환하거나 예외를 던질 때 `ErrorCode::IoError`로 안전 변환.
+  - `BufferedWriter::write()` / `flush()`의 빈 `SinkFn` 검사(`ErrorCode::InvalidArgument`), 오버플로 방지 비교, 콜백 예외 `Result` 변환 및 `flush()` 실패 시 버퍼 보존.
+- **C11 ABI (`src/ffi/AxiontelaC.cpp`)**:
+  - `axiontela_error_string()`에서 `int32_t` → `u16` 절단 전에 `0 <= code <= kLastErrorCode` 범위 검사 추가(`65537` 등 등록 범위 밖 코드는 `"Unknown"` 반환).
+  - `axiontela_alloc()` / `axiontela_free()`의 비-2거듭제곱 alignment 방어 및 `axiontela_log_write()`의 범위 밖 로그 레벨 안전 무시.
+- **CMake Packaging (`cmake/AxiontelaConfig.cmake.in`, `cmake/AxiontelaInstall.cmake`, `tools/package.cmake`)**:
+  - `find_package(Axiontela 1.0 CONFIG REQUIRED COMPONENTS C)` 및 `OPTIONAL_COMPONENTS C` 정상 지원(`Axiontela_C_FOUND` 설정, `AXIONTELA_BUILD_C_SHARED=OFF` 시 올바른 오류/FALSE 반환).
+  - `manifest.json`에 `cAbiIncluded`, `cAbiVersion`, 공유 라이브러리(`.dll`/`.so`/`.dylib`) 체크섬 반영.
+- **Text (`TextUtil.hpp`)**:
+  - `parseDouble()`에 엄격한 ASCII 십진 실수 문법 검증(`detail::isValidDecimalFloat`)을 선행 적용하여 `from_chars` 경로와 `strtod` fallback 경로 간 `+1.5`, `0x1p2`, `NaN`, `Infinity`, 로케일, 128자 초과 입력 동작을 100% 통일.
+- **Time (`Deadline.hpp`) & Task (`JobSystem.cpp`)**:
+  - `Deadline::fromNow(Duration::max()/min())` 및 `fromMilliseconds(INT64_MAX/MIN)`의 signed overflow UB를 포화 연산으로 제거.
+  - `JobSystem::submit()`/`submitDetached()` 빈 작업 안전 무시 및 `runOneTask()` RAII `JobGroup::done()` 보장.
+
 ## [1.0.1] — 2026-12-30
 
 Patch 버전 — API 와 ABI 태그 (`abi_v1`, `AXIONTELA_ABI_TAG="1"`) 는 1.0.0 과 100% 동일하다.

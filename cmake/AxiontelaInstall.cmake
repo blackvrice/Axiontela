@@ -40,6 +40,11 @@ install(EXPORT AxiontelaTargets
     COMPONENT Development)
 
 set(AXIONTELA_INSTALLED_MODULES ${AXIONTELA_ENABLED_MODULES})
+if(TARGET AxiontelaC)
+    set(AXIONTELA_INSTALLED_C_ABI ON)
+else()
+    set(AXIONTELA_INSTALLED_C_ABI OFF)
+endif()
 configure_package_config_file(cmake/AxiontelaConfig.cmake.in
     "${PROJECT_BINARY_DIR}/AxiontelaConfig.cmake"
     INSTALL_DESTINATION "${AXIONTELA_CMAKE_INSTALL_DIR}")
@@ -83,5 +88,6 @@ COMPILER_VERSION=${CMAKE_CXX_COMPILER_VERSION}
 ABI_TAG=${_axiontela_abi_tag}
 GIT_COMMIT=${AXIONTELA_GIT_COMMIT}
 MODULES=${AXIONTELA_ENABLED_MODULES}
+HAS_C_ABI=${AXIONTELA_INSTALLED_C_ABI}
 MSVC=${_axiontela_is_msvc}
 ")
