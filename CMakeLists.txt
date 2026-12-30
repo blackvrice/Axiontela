@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.28)
-project(Axiontela VERSION 0.3.2 DESCRIPTION "Cross-platform C++23 foundation SDK" LANGUAGES CXX)
+project(Axiontela VERSION 0.4.0 DESCRIPTION "Cross-platform C++23 foundation SDK" LANGUAGES CXX)
 
 # Axiontela — 독립 C++23 기반 라이브러리. docs/ARCHITECTURE.md
 # 모듈 그래프: cmake/AxiontelaModuleGraph.cmake (단일 진실원)
@@ -80,6 +80,9 @@ if(TARGET AxiontelaSystem AND WIN32)
 endif()
 if(TARGET AxiontelaPlatform AND WIN32)
     target_link_libraries(AxiontelaPlatform PUBLIC shell32) # CommandLineToArgvW
+endif()
+if(TARGET AxiontelaRandom AND WIN32)
+    target_link_libraries(AxiontelaRandom PUBLIC bcrypt) # BCryptGenRandom (SecureRandom)
 endif()
 
 # Axiontela::Core — 켜진 모든 모듈
