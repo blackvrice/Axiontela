@@ -34,7 +34,7 @@ Result<void> fillSecureBytes(std::span<std::byte> out) {
             chunk,
             BCRYPT_USE_SYSTEM_PREFERRED_RNG);
         if (st < 0) {
-            return std::unexpected(Error{ErrorCode::IoError, "BCryptGenRandom failed"});
+            return makeError(ErrorCode::IoError, "BCryptGenRandom failed");
         }
         offset += chunk;
     }
@@ -50,13 +50,13 @@ Result<void> fillSecureBytes(std::span<std::byte> out) {
             if (errno == EINTR) {
                 continue;
             }
-            return std::unexpected(Error{ErrorCode::IoError, "getrandom failed"});
+            return makeError(ErrorCode::IoError, "getrandom failed");
         }
         offset += static_cast<usize>(n);
     }
     return {};
 #else
-    return std::unexpected(Error{ErrorCode::Unsupported, "OS CSPRNG not available on this platform"});
+    return makeError(ErrorCode::Unsupported, "OS CSPRNG not available on this platform");
 #endif
 }
 

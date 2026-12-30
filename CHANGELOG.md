@@ -1,5 +1,24 @@
 # Changelog
 
+## [1.0.1] — 2026-12-30
+
+Patch 버전 — API 와 ABI 태그 (`abi_v1`, `AXIONTELA_ABI_TAG="1"`) 는 1.0.0 과 100% 동일하다.
+
+### Fixed
+- **Consumer Test (`tests/consumer/CMakeLists.txt`)**: `find_package(Axiontela 0.3 ...)`를 `1.0`으로 갱신해 `SameMajorVersion` 호환성 검사 통과.
+- **Cross-Platform Warnings (`-Werror=missing-field-initializers`)**: `SecureRandom.cpp`, `Utf32.hpp`, `BufferedStream.hpp`, `MemoryStream.hpp`, `PluginRegistry.hpp`의 2인자 `Error{...}` 초기화를 공식 `makeError(...)` 헬퍼로 통일해 GCC · Clang · AppleClang · `clang-tidy` 빌드 오류 해소.
+- **macOS AppleClang (`TextUtil.hpp`)**: `libc++`에서 `std::from_chars(..., double)` 미지원 시 스택 버퍼 기반 `noexcept` `std::strtod` fallback 경로 추가.
+
+## [1.0.0] — 2026-12-30
+
+SemVer 1.x GA — ABI 네임스페이스 `abi_v1` (`AXIONTELA_ABI_TAG="1"`) 및 `SameMajorVersion` 호환성 동결.
+
+### Added
+- **IO / Time / Random / Text (v0.4.0)**: `BufferedReader`, `Deadline`, OS CSPRNG `SecureRandom`, 엄격한 RFC 3629 `Utf32`.
+- **Math / Diagnostics / Plugin / Task (v0.5.0)**: `Aabb2`/`Aabb3`, `Mat3`, `RingBufferLogSink`, `PluginRegistry`, `IExecutorHook`/`JobSystemExecutorAdapter`.
+- **C11 ABI & SBOM (v0.6.0)**: `include/axiontela/axiontela_c.h` (`Axiontela::C` / `axiontela_c`), SPDX 2.3 SBOM 자동 생성.
+- **Header Self-Containment Gate (v0.9.0 RC)**: 모든 공개 헤더의 독립 컴파일 검증(`axiontela_header_check`).
+
 ## [0.3.1] — 2026-12-25
 
 Patch 버전 — API 와 ABI 태그 (`abi_v0_3`) 는 0.3.0 과 같다.

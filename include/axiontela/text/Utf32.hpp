@@ -56,7 +56,7 @@ namespace axiontela::inline AXIONTELA_ABI_NAMESPACE::utf32 {
 /// 엄격한 UTF-8 문자열을 UTF-32 코드포인트 시퀀스로 변환한다.
 [[nodiscard]] inline Result<std::u32string> fromUtf8(std::string_view s) {
     if (!isValidUtf8(s)) {
-        return std::unexpected(Error{ErrorCode::InvalidArgument, "utf32::fromUtf8: invalid UTF-8 sequence"});
+        return axiontela::makeError(ErrorCode::InvalidArgument, "utf32::fromUtf8: invalid UTF-8 sequence");
     }
     std::u32string out;
     out.reserve(s.size());
@@ -73,7 +73,7 @@ namespace axiontela::inline AXIONTELA_ABI_NAMESPACE::utf32 {
     out.reserve(s.size());
     for (char32_t cp : s) {
         if (!utf8::validCodepoint(cp)) {
-            return std::unexpected(Error{ErrorCode::InvalidArgument, "utf32::toUtf8: invalid Unicode codepoint"});
+            return axiontela::makeError(ErrorCode::InvalidArgument, "utf32::toUtf8: invalid Unicode codepoint");
         }
         utf8::append(out, cp);
     }

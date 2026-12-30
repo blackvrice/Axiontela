@@ -39,7 +39,7 @@ public:
 
     [[nodiscard]] Result<void> readExact(std::span<std::byte> dst) noexcept {
         if (remaining() < dst.size()) {
-            return std::unexpected(Error{ErrorCode::IoError, "MemoryReader: unexpected EOF"});
+            return makeError(ErrorCode::IoError, "MemoryReader: unexpected EOF");
         }
         (void)read(dst);
         return {};
@@ -53,7 +53,7 @@ public:
             case SeekOrigin::End:     target = static_cast<i64>(m_source.size()) + offset; break;
         }
         if (target < 0 || static_cast<usize>(target) > m_source.size()) {
-            return std::unexpected(Error{ErrorCode::OutOfRange, "MemoryReader: seek out of range"});
+            return makeError(ErrorCode::OutOfRange, "MemoryReader: seek out of range");
         }
         m_pos = static_cast<usize>(target);
         return m_pos;
@@ -94,7 +94,7 @@ public:
             case SeekOrigin::End:     target = static_cast<i64>(m_buf.size()) + offset; break;
         }
         if (target < 0 || static_cast<usize>(target) > m_buf.size()) {
-            return std::unexpected(Error{ErrorCode::OutOfRange, "MemoryWriter: seek out of range"});
+            return makeError(ErrorCode::OutOfRange, "MemoryWriter: seek out of range");
         }
         m_pos = static_cast<usize>(target);
         return m_pos;

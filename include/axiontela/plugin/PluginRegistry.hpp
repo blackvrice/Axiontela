@@ -30,13 +30,13 @@ public:
     /// 플러그인 메타데이터를 등록한다 (중복 이름 또는 API 버전 불일치 시 오류).
     [[nodiscard]] Result<void> registerPlugin(PluginMeta meta) {
         if (meta.name.empty()) {
-            return std::unexpected(Error{ErrorCode::InvalidArgument, "PluginRegistry: empty plugin name"});
+            return makeError(ErrorCode::InvalidArgument, "PluginRegistry: empty plugin name");
         }
         if (meta.apiVersion != m_hostApiVersion) {
-            return std::unexpected(Error{ErrorCode::VersionMismatch, "PluginRegistry: API version mismatch"});
+            return makeError(ErrorCode::VersionMismatch, "PluginRegistry: API version mismatch");
         }
         if (m_index.contains(meta.name)) {
-            return std::unexpected(Error{ErrorCode::AlreadyExists, "PluginRegistry: duplicate plugin name"});
+            return makeError(ErrorCode::AlreadyExists, "PluginRegistry: duplicate plugin name");
         }
         m_index.emplace(meta.name, m_plugins.size());
         m_plugins.push_back(std::move(meta));
@@ -59,13 +59,13 @@ public:
         auto dfs = [&](auto&& self, usize idx) -> Result<void> {
             if (state[idx] == Visit::Visited) return {};
             if (state[idx] == Visit::Visiting) {
-                return std::unexpected(Error{ErrorCode::InvalidArgument, "PluginRegistry: dependency cycle detected"});
+                return makeError(ErrorCode::InvalidArgument, "PluginRegistry: dependency cycle detected");
             }
             state[idx] = Visit::Visiting;
             for (const auto& dep : m_plugins[idx].dependencies) {
                 auto it = m_index.find(dep);
                 if (it == m_index.end()) {
-                    return std::unexpected(Error{ErrorCode::NotFound, "PluginRegistry: missing dependency"});
+                    return makeError(ErrorCode::NotFound, "PluginRegistry: missing dependency");
                 }
                 auto r = self(self, it->second);
                 if (!r) return r;

@@ -4,8 +4,11 @@
 // - trim, split, join, startsWith/endsWith, ASCII 대소문자 변환, 예외 없는 숫자 파싱(from_chars).
 // - 헤더 전용으로 abi_v0_3 바이너리 호환성을 유지한다.
 
+#include <cerrno>
 #include <charconv>
 #include <concepts>
+#include <cstdlib>
+#include <cstring>
 #include <optional>
 #include <span>
 #include <string>
@@ -102,10 +105,23 @@ template <std::integral T>
 [[nodiscard]] inline std::optional<f64> parseDouble(std::string_view s) noexcept {
     s = trim(s);
     if (s.empty()) return std::nullopt;
+#if defined(__cpp_lib_to_chars) && __cpp_lib_to_chars >= 201611L && !defined(__APPLE__)
     f64 value = 0.0;
     const auto [ptr, ec] = std::from_chars(s.data(), s.data() + s.size(), value);
     if (ec != std::errc{} || ptr != s.data() + s.size()) return std::nullopt;
     return value;
+#else
+    // AppleClang libc++ 등 부동소수점 std::from_chars 미지원 환경용 무할당 fallback
+    if (s.size() >= 128u) return std::nullopt;
+    char buf[128];
+    std::memcpy(buf, s.data(), s.size());
+    buf[s.size()] = '\0';
+    errno = 0;
+    char* end = nullptr;
+    const f64 value = std::strtod(buf, &end);
+    if (errno == ERANGE || end != buf + s.size()) return std::nullopt;
+    return value;
+#endif
 }
 
 } // namespace axiontela

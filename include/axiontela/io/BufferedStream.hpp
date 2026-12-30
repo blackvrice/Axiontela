@@ -30,7 +30,7 @@ public:
     /// 최대 dst.size() 바이트를 읽고 읽은 바이트 수를 반환한다 (0 = EOF).
     [[nodiscard]] Result<usize> read(std::span<std::byte> dst) {
         if (!m_source) {
-            return std::unexpected(Error{ErrorCode::InvalidArgument, "BufferedReader: null source"});
+            return makeError(ErrorCode::InvalidArgument, "BufferedReader: null source");
         }
         usize total = 0;
         while (total < dst.size()) {
@@ -59,7 +59,7 @@ public:
             return std::unexpected(r.error());
         }
         if (*r != dst.size()) {
-            return std::unexpected(Error{ErrorCode::IoError, "BufferedReader: unexpected EOF"});
+            return makeError(ErrorCode::IoError, "BufferedReader: unexpected EOF");
         }
         return {};
     }
@@ -88,7 +88,7 @@ public:
                 return true;
             }
             if (outLine.size() >= maxBytes) {
-                return std::unexpected(Error{ErrorCode::OutOfRange, "BufferedReader: line exceeds maxBytes"});
+                return makeError(ErrorCode::OutOfRange, "BufferedReader: line exceeds maxBytes");
             }
             outLine.push_back(ch);
         }
