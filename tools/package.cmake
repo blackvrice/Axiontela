@@ -93,7 +93,7 @@ file(WRITE "${stage}/manifest.json" "{
   \"architecture\": \"${INFO_ARCH}\",
   \"compiler\": {\"id\": \"${INFO_COMPILER_ID}\", \"version\": \"${INFO_COMPILER_VERSION}\"},
   \"cxxStandard\": 23,
-  \"abi\": {\"tag\": \"${INFO_ABI_TAG}\", \"compatibility\": \"same MAJOR.MINOR (0.x)\", \"msvcRuntime\": \"${runtime}\"},
+  \"abi\": {\"tag\": \"${INFO_ABI_TAG}\", \"compatibility\": \"same MAJOR (1.x SemVer)\", \"msvcRuntime\": \"${runtime}\"},
   \"configurations\": [\"Debug\", \"Release\"],
   \"debugPostfix\": \"d\",
   \"libraryType\": \"static\",

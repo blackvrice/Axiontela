@@ -43,10 +43,17 @@ set(AXIONTELA_INSTALLED_MODULES ${AXIONTELA_ENABLED_MODULES})
 configure_package_config_file(cmake/AxiontelaConfig.cmake.in
     "${PROJECT_BINARY_DIR}/AxiontelaConfig.cmake"
     INSTALL_DESTINATION "${AXIONTELA_CMAKE_INSTALL_DIR}")
-# 0.x: MINOR 가 같아야 호환 (ABI 가 MINOR 마다 바뀔 수 있다). 1.0 이후 SameMajorVersion 으로 [계획]
+# 1.0+: SameMajorVersion (SemVer 1.x ABI 동결). 0.x: SameMinorVersion.
+if(PROJECT_VERSION_MAJOR GREATER_EQUAL 1)
+    set(_axiontela_compat SameMajorVersion)
+    set(_axiontela_abi_tag "${PROJECT_VERSION_MAJOR}")
+else()
+    set(_axiontela_compat SameMinorVersion)
+    set(_axiontela_abi_tag "${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}")
+endif()
 write_basic_package_version_file("${PROJECT_BINARY_DIR}/AxiontelaConfigVersion.cmake"
     VERSION ${PROJECT_VERSION}
-    COMPATIBILITY SameMinorVersion)
+    COMPATIBILITY ${_axiontela_compat})
 install(FILES
     "${PROJECT_BINARY_DIR}/AxiontelaConfig.cmake"
     "${PROJECT_BINARY_DIR}/AxiontelaConfigVersion.cmake"
@@ -73,7 +80,7 @@ OS=${_axiontela_os}
 ARCH=${_axiontela_arch}
 COMPILER_ID=${CMAKE_CXX_COMPILER_ID}
 COMPILER_VERSION=${CMAKE_CXX_COMPILER_VERSION}
-ABI_TAG=${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}
+ABI_TAG=${_axiontela_abi_tag}
 GIT_COMMIT=${AXIONTELA_GIT_COMMIT}
 MODULES=${AXIONTELA_ENABLED_MODULES}
 MSVC=${_axiontela_is_msvc}

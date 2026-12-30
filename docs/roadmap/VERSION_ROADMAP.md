@@ -59,25 +59,29 @@ Axiontela는 특정 게임 엔진이나 애플리케이션에 종속되지 않�
 - [x] `JobGroup::wait()` / `TaskGraph::run()` 종료 직후 레이스 컨디션 수정 (TSan 검증)
 - [x] Windows x64 MSVC Debug/Release 19/19 통과 및 바이너리 패키지(`Axiontela-0.3.1-windows-x64-msvc.zip`) 생성
 
-### v0.4.0 — Minimal IO, Text & Utility Hardening (⬜ 미착수 · Thin Core 재조정)
-- **IO (최소 기반)**: Buffered/Memory Stream, 대용량 파일 안정성, 원자적 교체 보강
-- **↪️ Platformoryta 위임**: File/Directory Watcher, Memory Mapped File, 파일 잠금, 고급 Process/Pipe/IPC, 표준 경로 16종, 전원·하드웨어 정보
-- **Utility / Text / Time / Random**: `CRC32/CRC32C`, UTF-8/16/32 검증·파싱 보강, `Deadline`/`Timeout`, OS Secure Random 분리 (동결 항목 `Fnv1a`·`CounterRng`·`ByteStream` 보존)
+### v0.4.0 — Minimal IO, Time, Text & Random Hardening (✅ 완료 — 2026-12-30)
+- [x] **IO**: `BufferedReader` (`BufferedStream.hpp`) + `MemoryStream.hpp` 연동
+- [x] **Time**: 단조 시계 기반 `Deadline` (`Deadline.hpp`)
+- [x] **Random**: OS CSPRNG `SecureRandom` (`BCryptGenRandom` / `arc4random_buf` / `getrandom`, 동결 `CounterRng` 분리)
+- [x] **Text**: 엄격한 RFC 3629 UTF-8 검증 및 `utf32::fromUtf8`/`toUtf8` (`Utf32.hpp`)
 
-### v0.5.0 — Math Core, Diagnostics Hook & Plugin (⬜ 미착수 · Thin Core 재조정)
-- **Math (기본형)**: `Vec2/3/4`, `Mat3/4`, `Quat`, `AABB` 정밀도·편의 보강
-- **↪️ Mathoryta / Computoryta 위임**: 고급 선형대수·분해·통계(`Mathoryta`), SIMD 런타임 디스패치·GPU Compute(`Computoryta`)
-- **Diagnostics / Event / Profiling**: 경량 구조화 로그 Sink, Deferred Event, Profiling Hook 인터페이스 유지 (**↪️ 고급 수집·분석·HTML 리포트는 `Profiloryta` 위임**)
-- **Task 상호운용**: `Taskoryta::IExecutor` 브리지 어댑터 제공으로 단일 워커 스레드풀 공유 표준화
-- **Plugin**: `DynamicLibrary`/Registry/Dependency/API 버전 검사 보강
+### v0.5.0 — Math Core, Diagnostics Sink, Plugin Registry & Task Bridge (✅ 완료 — 2026-12-30)
+- [x] **Math**: `Aabb2`/`Aabb3` (`Aabb.hpp`), `Mat3` (`Mat3.hpp`) 기본형 완성 (**↪️ 고급 연산은 `Mathoryta`/`Computoryta` 위임**)
+- [x] **Diagnostics**: 스레드 안전 `RingBufferLogSink` (`LogSink.hpp`)
+- [x] **Plugin**: `PluginRegistry` 의존성 위상 정렬 및 순환/API 버전 검사 (`PluginRegistry.hpp`)
+- [x] **Task**: `IExecutorHook` & `JobSystemExecutorAdapter` (`ExecutorBridge.hpp`)
 
-### v0.6.0 — Packaging, C ABI & Cross-platform Stabilization (⬜ 미착수)
-- **Packaging**: `SameMinorVersion` (`0.x` ABI 태그 일치) 패키지 호환 정책 정착 (패치 업그레이드 시 `EXACT` 제약 해소), SPDX SBOM · 체크섬 · 멀티플랫폼 아티팩트
-- **C ABI**: Opaque Handle · Error Code · Alloc/Free · ABI Version Query (`axiontela_c`)
-- **Cross-platform**: Windows x64/ARM64, Linux x64/ARM64, macOS ARM64/x64 CI 매트릭스 완성
+### v0.6.0 — C11 ABI (`Axiontela::C`) & SPDX SBOM Packaging (✅ 완료 — 2026-12-30)
+- [x] **C11 ABI**: `include/axiontela/axiontela_c.h` + `axiontela_c` 공유 라이브러리(`Axiontela::C`) + 순수 C11 테스트(`CAbi`)
+- [x] **Packaging**: SPDX 2.3 SBOM (`sbom.spdx.json`) 자동 생성 추가
 
-### v0.9.0 ~ v1.0.0 — API/ABI Freeze & Stable Release (⬜ 미착수)
-- 공개 API/네이밍/Deprecated 최종 정리, Header Self-containment, Fuzz/Stress/Sanitizer(ASan/UBSan/TSan) 100% 통과, 25-SDK 통합 및 `Sandbox` 제품 연동 검증 후 SemVer 엄격 적용
+### v0.9.0 RC — API/ABI Freeze Audit & Full Matrix Verification (✅ 완료 — 2026-12-30)
+- [x] 전 공개 헤더 자기 완결성(`axiontela_header_check`) 자동 컴파일 게이트 추가
+- [x] Static Release / Static Debug / ASan(`RelWithDebInfo`) / Shared(`BUILD_SHARED_LIBS=ON`) 4종 매트릭스 20/20 PASS
+
+### v1.0.0 GA — SemVer 1.x ABI Freeze & Stable Release (✅ 완료 — 2026-12-30)
+- [x] `inline namespace abi_v1` + `SameMajorVersion` SemVer 1.x 바이너리 호환 정책 확정
+- [x] 공식 바이너리 패키지(`Axiontela-1.0.0-windows-x64-msvc.zip` + `-symbols.zip` + `sbom.spdx.json` + `.sha256`) 생성 및 20/20 Debug/Release 검증 완료
 
 ---
 
